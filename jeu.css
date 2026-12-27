@@ -1679,3 +1679,11 @@ body.n-panel .panel,body.n-main #seat-me,body.n-argent #seat-me .money,body.n-vo
 /* ===== v61 : le souffle, une fois par partie ===== */
 .bblow span{display:flex;flex-direction:column;align-items:center;line-height:1.05}.bblow small{font:900 .82rem/1.1 Nunito,sans-serif;text-shadow:none;margin-top:3px;opacity:.95}
 body.lec:not(.v-souffle) .bblow{visibility:hidden!important}body.n-souffle .bblow{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both!important}
+
+/* ===== v64 : l'argent des adversaires se comprend ===== */
+.vente .bot .botbills{cursor:pointer}.vente .bot .botbills .bill{width:31px!important;height:20px!important}.vente .bot .botbills .fan{height:20px!important}.cntb u{display:none;text-decoration:none;font:900 .8rem Nunito,sans-serif;text-shadow:none}.vente .bot:has(.minis:empty) .cntb u{display:inline}
+@media (max-width:345px){.vente .bot .botbills .bill{width:23px!important;height:15px!important}.vente .bot .botbills .fan{height:15px!important}}
+.dep{display:flex;justify-content:center;align-items:center;gap:5px 14px;flex-wrap:wrap;margin:9px 0 2px}.dep>span{display:inline-flex;align-items:center;gap:4px;font:400 1.1rem 'Titan One',sans-serif;color:#17264C}.dep .bill{width:50px;height:32px}
+.billrow .nbb{flex-basis:100%;text-align:center;font:900 1rem Nunito,sans-serif;color:#4A3420}
+body.lec:not(.v-billets) .bot .botbills{visibility:hidden!important}body.n-billets .bot .botbills{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both!important}
+#seat-me .money{cursor:pointer}@media (max-width:400px){#app .me .money{font-size:1.65rem!important}#app .me .money.k{font-size:1.25rem!important}}

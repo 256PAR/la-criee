@@ -40,10 +40,11 @@ const fishArt = (k, sm, ey) => `<span class="fish"><i class="im i-${k}${sm ? '-s
 const AVI = ['fermier', 'fermiere', 'maquignon', 'meme', 'gamin', 'notaire', 'boulangere', 'berger', 'aviatrice', 'cowboy', 'magicienne', 'simon', 'gregoire', 'madeleine', 'barth'];
 const av = (key, px) => key === 'fermier' || key[1] === ':' ? `<span class="av lay" style="width:${px}px;height:${px}px">${px <= 64 ? gLook(sansAmi(key === 'fermier' ? LOOK() : key), 1) : layers(sansAmi(key === 'fermier' ? LOOK() : key))}</span>` : `<span class="av" style="width:${px}px;height:${px}px"><i class="im i-av${Math.max(0, AVI.indexOf(key))}"></i></span>`;
 const bill = (v, sm) => `<span class="bill i-b${v} ${sm ? 'sm' : ''}" role="img" aria-label="billet de ${v}"></span>`;
-const backs = (n, sm = true) => n ? Array.from({ length: Math.min(n, 8) }, () => `<span class="bill i-bb ${sm ? 'sm' : ''}"></span>`).join('') + (n > 8 ? ` +${n - 8}` : '') : '<span style="color:var(--muted)">aucun billet</span>';
+const grpBills = l => `<span class="dep">${[10, 50, 100, 200, 500].map(v => [v, l.filter(x => x === v).length]).filter(x => x[1]).map(([v, n]) => `<span>${n}\u00a0×${bill(v)}</span>`).join('') || 'Plus rien'}</span>`;
+const backs = (n, sm = true) => n ? Array.from({ length: Math.min(n, 8) }, () => `<span class="bill i-bb ${sm ? 'sm' : ''}"></span>`).join('') + (n > 8 ? ` +${n - 8}` : '') + (sm ? '' : `<b class="nbb">${n} billet${n > 1 ? 's' : ''}</b>`) : '<span style="color:var(--muted)">aucun billet</span>';
 const billsLine = (arr, sm = true) => arr.length ? [...arr].sort((a, b) => a - b).map(v => bill(v, sm)).join('') : '<span style="color:var(--muted)">aucun billet</span>';
 const groupHTML = arr => DENOMS.filter(d => arr.includes(d)).map(d => { const n = arr.filter(x => x === d).length, k = Math.min(3, n); return `<span class="wg" data-d="${d}"><span class="stk" style="width:${44 + (k - 1) * 3}px">${bill(d, true).repeat(k)}</span>×${n}</span>`; }).join('') || '<span class="wg">Plus un billet !</span>';
-const fanHTML = n => { const k = Math.min(5, n); return `<span class="fan">${Array.from({ length: k }, (_, i) => `<span class="bill i-bb" style="--r:${(i - (k - 1) / 2) * 13}deg"></span>`).join('')}</span><span class="cntb">${n}</span>`; };
+const fanHTML = n => { const k = Math.min(5, n); return `<span class="fan">${Array.from({ length: k }, (_, i) => `<span class="bill i-bb" style="--r:${(i - (k - 1) / 2) * 13}deg"></span>`).join('')}</span><span class="cntb">${n}<u> billet${n > 1 ? 's' : ''}</u></span>`; };
 
 // ---------- niveau du joueur
 const XP = () => +ls('lc_xp') || 0;
@@ -112,6 +113,7 @@ document.addEventListener('click', e => {
   let b = e.target.closest('[data-k]'); if (DOWN && (!b || b.dataset.k !== DOWN.k) && performance.now() - DOWN.t < 700) b = document.querySelector(`[data-k="${DOWN.k}"]`) || b; DOWN = null; if (!b || b.disabled) return; // l'écran a pu être redessiné sous le doigt
   const k = b.dataset.k; if (/\b(b|ic|opt|toggle|me-chip|link|stepc|recb|hero)\b/.test(b.className) && !/^b\d|^blow/.test(k)) play('tap', .7);
   if (k === 'close' && b.classList.contains('modal') && e.target !== b) return;
+  if (k === 'sous') return void sousSheet(G && G.players[+b.dataset.p]);
   if (k === 'card' && G && G.first) return; // tutoriel : pas de fiche qui s'ouvre
   if (k === 'card') return showCard(b.dataset.f);
   if (k === 'close') return closeModal();
@@ -378,7 +380,8 @@ async function lesson(back = false) {
   draw(`<span class="stamp good">${F[P0].n}\u00a0!</span>${cardHTML(P0, true)}`); await sleep(350); if (dead()) return;
   await pop('main'); if (dead()) return; await spot('#hand', 'Ton but', 'Réunis <b>3\u00a0poissons pareils</b>.'); if (dead()) return;
   await pop('bots'); if (dead()) return; await spot('.bots', 'Tes adversaires', 'Ils veulent <b>les mêmes poissons</b> que toi.'); if (dead()) return;
-  await pop('argent'); if (dead()) return; await spot('#money-me', 'Ton argent', 'Il sert à <b>acheter des poissons</b>.'); if (dead()) return;
+  await pop('argent'); if (dead()) return; await spot('#money-me', 'Ton argent', `Tu commences avec <b>300</b>\u00a0:${grpBills(START_BILLS)}`); if (dead()) return;
+  await pop('billets'); if (dead()) return; await spot('.bot .botbills', 'Leur argent', 'Ils ont les mêmes billets que toi. Tu vois <b>combien</b> il leur en reste, <b>pas leur valeur</b>.'); if (dead()) return;
   g.pas = 'sell'; await auction(me, P0); if (dead()) return; // première vente : on vend
   turn(); await sleep(300); if (dead()) return;
   { const p = ask(); await spot('[data-k="draw"]', 'Encore une\u00a0!', 'Cherche un poisson <b>plus rare</b>.', { tap: 1 }); await p; } if (dead()) return;
@@ -428,6 +431,11 @@ async function lessonSale(what) {
     if (g.pas === 'sell') { await spot('#panel .sell2', 'C’est ta carte', '<b>Vendre</b>\u00a0: tu prends l’argent.<br><b>Racheter</b>\u00a0: tu paies et tu la gardes.'); if (G === g) await spot('#panel .sell2 [data-k="sell"]', 'Vends-le\u00a0!', 'Il ne vaut que <b>50\u00a0points</b>. Prends l’argent.', { tap: 1 }); }
     else await spot('#panel .sell2 [data-k="keep"]', 'Celui-là, garde-le\u00a0!', 'Un Thon vaut <b>1\u00a0500\u00a0points</b>. <b>Rachète-le.</b>', { tap: 1 });
   }
+}
+function sousSheet(p) {
+  if (!p || G.first || G.hold || $('#modal').firstChild || $('#fx').firstChild) return; const me = p === ME(); play('tap', .6);
+  modal(me ? `<h2>Tes billets</h2>${grpBills(p.bills)}<p>En tout\u00a0: <b>${fmt(total(p))}</b></p><button class="b bi" data-k="close">Fermer</button>`
+    : `<h2>${p.name}</h2><p>Il lui reste <b>${plural(p.bills.length, 'billet')}</b>.<br>Leur valeur est cachée.</p><p>Au départ, chacun a <b>300</b>\u00a0:</p>${grpBills(p.boss ? [...START_BILLS, 100] : START_BILLS)}<button class="b bi" data-k="close">Fermer</button>`.replace('chacun a <b>300', p.boss ? 'il a <b>400' : 'chacun a <b>300'));
 }
 function rulesSheet() { modal(`<h2>Comment jouer</h2><button class="b bo" data-k="lecon">Tutoriel</button><button class="b bi" data-k="bref">Règles en bref</button><button class="link" data-k="close">Fermer</button>`); }
 
@@ -655,7 +663,7 @@ const O = {
   iharp: [90, 97, `<g transform="translate(45 48) rotate(43) scale(.275) translate(-55 -170)">${zl('M55 120V356', 62)}${zl('M55 120V356', 32, '#D08A3E')}${zl('M30 210L80 234M30 256L80 280', 20, '#FFC928')}${zp('M55-16L116 128L55 160L-6 128Z', '#DCE4F2', 18)}</g>`],
   ivent: [100, 95, [15, 7].map((w, i) => zl('M10 38H66Q88 36 86 20Q80 6 66 12M8 56H80Q96 60 90 76Q80 86 70 78M22 74H50Q62 78 56 88', w, i ? '#fff' : ZO)).join('')],
   bateau: [380, 286, bateau], flamme: [1536, 208, J(12, flamme)], gull: [1040, 208, J(4, mouette)], b0: nb(0, '#8C97B2', '#C3CBDC'), b10: nb(10, '#35B25C', '#A6EDB6'), b50: nb(50, '#2E8FEA', '#A9DAFF'), b100: nb(100, '#FF9126', '#FFD9A0'), b200: nb(200, '#9A55E8', '#DDBEFF'), b500: nb(500, '#E5383B', '#FFB7B0'),
-  bb: [170, 110, billet('#2E63D0', '#FFC928', ze(85, 55, 33, 33, '#1B3F94', 6) + zg(85, 57, .72, zAnc('#fff', 9)))], coupe: [120, 114, zl('M32 24Q4 20 12 44Q18 62 40 62M88 24Q116 20 108 44Q102 62 80 62', 18) + zl('M32 24Q4 20 12 44Q18 62 40 62M88 24Q116 20 108 44Q102 62 80 62', 6, '#FFC928') + zp('M28 10H92Q94 70 60 76Q26 70 28 10Z', '#FFC928', 8) + zs('M78 12H92Q94 66 64 74Q82 50 78 12Z') + zp('M60 24L65 36L78 37L68 45L71 58L60 51L49 58L52 45L42 37L55 36Z', '#fff', 0) + R(51, 74, 18, 14, 2, '#F0A81E', 7) + R(32, 86, 56, 22, 5, '#2E63D0', 8)],
+  bb: [170, 110, billet('#178A5B', '#8FF0BE', ze(85, 55, 36, 36, '#0E6642', 6) + zt('?', 85, 55, 66, '#fff', 12))], coupe: [120, 114, zl('M32 24Q4 20 12 44Q18 62 40 62M88 24Q116 20 108 44Q102 62 80 62', 18) + zl('M32 24Q4 20 12 44Q18 62 40 62M88 24Q116 20 108 44Q102 62 80 62', 6, '#FFC928') + zp('M28 10H92Q94 70 60 76Q26 70 28 10Z', '#FFC928', 8) + zs('M78 12H92Q94 66 64 74Q82 50 78 12Z') + zp('M60 24L65 36L78 37L68 45L71 58L60 51L49 58L52 45L42 37L55 36Z', '#fff', 0) + R(51, 74, 18, 14, 2, '#F0A81E', 7) + R(32, 86, 56, 22, 5, '#2E63D0', 8)],
   bras: [520, 460, brG + brD + brP], cl1: [360, 180, nuage(.95)], cl2: [360, 180, nuage(.95)],
   canon: [240, 250, '<g transform="translate(-10 0)">' + zl('M176 128H222V96', 22) + zl('M176 128H222V96', 9, '#8C97B2') + ze(222, 88, 16, 16, '#E5484D', 9) + ze(120, 124, 92, 92, '#2E63D0', 12) + ze(120, 124, 62, 62, '#FFF3DC', 10) + J(5, i => `<circle cx="120" cy="124" r="${24 + i * 8}" fill="none" stroke="#D08A3E" stroke-width="4"/>`) + ze(120, 124, 17, 17, '#FFC928', 9) + zp('M40 210H200L216 244H24Z', '#D08A3E', 11) + '</g>'],
   get fronde() { return [260, 320, `<g transform="translate(12 66)">${O.canon[2]}</g>`]; },
@@ -889,12 +897,12 @@ function draw(center, cls = '') {
   $('#app').innerHTML = `<div class="bar"><button class="ic" data-k="quit" aria-label="Quitter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       ${G.train ? `<span class="info" style="padding-left:14px">${G.first ? 'Découverte' : 'Essai'}</span>` : `<span class="info" aria-label="${plural(G.deck.length, 'caisse')}">${G.deck.length ? `<i class="im i-caisse"></i>${G.deck.length}` : 'Duels'}</span>${rulePill()}`}</div>
     <div class="bots">${G.players.slice(1).map(p => `<div class="bot ${p.boss ? 'boss' : ''} ${G.active === G.players.indexOf(p) ? 'on' : ''} ${vt && G.pan && G.pan[p.id] ? 'bid' : ''} ${(G.vente ? G.lead === p.id : G.active === G.players.indexOf(p)) ? 'lead' : ''} ${vt && G.won === p.id ? 'won' : ''}" id="seat-${p.id}">${vt ? avE(p.av, 46) + panHTML(p, G.players.indexOf(p) - 1) : av(p.av, 46)}<span class="nm">${p.name}</span>
-      <span class="botbills" id="money-${p.id}" aria-label="${plural(p.bills.length, 'billet')}">${fanHTML(p.bills.length)}</span>
+      <span class="botbills" data-k="sous" data-p="${G.players.indexOf(p)}" id="money-${p.id}" aria-label="${plural(p.bills.length, 'billet')}">${fanHTML(p.bills.length)}</span>
       <div class="minis">${FISH.filter(f => cnt(p, f.k)).map(f => `<button class="mini" data-k="card" data-f="${f.k}" aria-label="${f.n} : ${cnt(p, f.k)}">${fishArt(f.k, true)}<b>${cnt(p, f.k)}</b></button>`).join('') }</div>
       ${p.ink ? INKV + INKT : ''}<span class="st">${G.think === p.id ? '<span class="think"><i></i><i></i><i></i></span>' : ''}</span></div>`).join('')}</div>
     <div class="panel ${cls}" id="panel">${center}</div>
     <div class="sp"></div>
-    <div class="me" id="seat-me"><div class="top">${stealBtn()}${attBtns()}<span class="mico"><span class="bill i-bb sm"></span></span><span class="money ${total(me) >= 1000 ? 'k' : ''}" id="money-me">${fmt(total(me))}</span></div>
+    <div class="me" id="seat-me"><div class="top">${stealBtn()}${attBtns()}<span class="mico"><span class="bill i-bb sm"></span></span><span class="money ${total(me) >= 1000 ? 'k' : ''}" data-k="sous" data-p="0" id="money-me">${fmt(total(me))}</span></div>
       <div class="hand" id="hand">${handHTML(/feu/.test(cls))}</div></div>`;
 }
 
@@ -1772,14 +1780,14 @@ async function trade1(att, def, k, n) {
   const tout = G.duel && duelN(k), dbl = tout && Math.max(cnt(att, k), cnt(def, k)) > 1;
   if (dbl && (att === me || def === me)) { play('horn', .6, 1.2); await say(`<span class="stamp">Quitte ou double\u00a0!</span>${cardHTML(k, true)}${center('Le gagnant prend toutes les cartes.')}`, 1700); if (!G) return; }
   if (att === me) {
-    await tip('trade', 'Mise secrète', 'Vous échangez vos mises. <b>La plus grosse</b> prend la carte.');
+    await tip('trade', 'Mise secrète', 'Vous échangez vos mises. <b>La plus grosse</b> prend la carte.<br>Attention\u00a0: beaucoup de billets, ce n’est pas toujours beaucoup d’argent\u00a0!');
     oa = await chooseOffer(`<div style="display:flex;justify-content:center">${cardHTML(k, true)}</div>`, { allowZero: !!G.duel });
     G.think = def.id; draw(whoHTML(def, `${def.name} réfléchit…`) + `<div class="billrow">${backs(oa.length, false)}</div>`); await sleep(1400); G.think = null;
     accepted = maySell(def, k) && oa.length * 40 >= value(def, k) * n * 1.3 && Math.random() < .6;
     if (!accepted) od = botOffer(def, k, n, false);
   } else if (def === me) {
     oa = botOffer(att, k, n, true);
-    await tip('defend', 'On veut ta carte\u00a0!', '<b>Accepte</b> ses billets, ou <b>mise plus</b> que lui.');
+    await tip('defend', 'On veut ta carte\u00a0!', '<b>Accepte</b> ses billets, ou <b>mise plus</b> que lui.<br>Tu vois combien de billets, pas leur valeur.');
     vib([30, 30, 30]);
     draw(whoHTML(att, `${att.name} veut ${F[k].n}\u00a0!`) + cardHTML(k, true) + `<div class="billrow">${backs(oa.length, false)}</div>
       ${G.duel ? '' : '<button class="b bo col" data-k="acc">Accepter</button>'}

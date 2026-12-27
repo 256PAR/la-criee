@@ -112,6 +112,7 @@ document.addEventListener('click', e => {
   let b = e.target.closest('[data-k]'); if (DOWN && (!b || b.dataset.k !== DOWN.k) && performance.now() - DOWN.t < 700) b = document.querySelector(`[data-k="${DOWN.k}"]`) || b; DOWN = null; if (!b || b.disabled) return; // l'écran a pu être redessiné sous le doigt
   const k = b.dataset.k; if (/\b(b|ic|opt|toggle|me-chip|link|stepc|recb|hero)\b/.test(b.className) && !/^b\d|^blow/.test(k)) play('tap', .7);
   if (k === 'close' && b.classList.contains('modal') && e.target !== b) return;
+  if (k === 'card' && G && G.first) return; // tutoriel : pas de fiche qui s'ouvre
   if (k === 'card') return showCard(b.dataset.f);
   if (k === 'close') return closeModal();
   if (k === 'sound') return soundSheet();
@@ -373,23 +374,31 @@ async function lesson(back = false) {
   await spot(null, 'Bienvenue à la criée\u00a0!', 'Apprends en jouant. <b>2\u00a0minutes.</b><small>Tu peux passer si tu connais déjà.</small>', { btn: 'C’est parti\u00a0!' }); if (dead()) return;
   // 1. une caisse, et rien d'autre à l'écran
   { const p = ask(); await pop('panel'); if (dead()) return; await spot('[data-k="draw"]', 'À ton tour', '<b>Ouvre une caisse.</b>', { tap: 1 }); await p; } if (dead()) return;
-  await reveal(me, T, { num: 7 }); if (dead()) return;
-  draw(`<span class="stamp good">Un Thon\u00a0!</span>${cardHTML(T, true)}`); await sleep(350); if (dead()) return;
+  const P0 = 'chat'; await reveal(me, P0, { num: 7 }); if (dead()) return;
+  draw(`<span class="stamp good">${F[P0].n}\u00a0!</span>${cardHTML(P0, true)}`); await sleep(350); if (dead()) return;
   await pop('main'); if (dead()) return; await spot('#hand', 'Ton but', 'Réunis <b>3\u00a0poissons pareils</b>.'); if (dead()) return;
   await pop('bots'); if (dead()) return; await spot('.bots', 'Tes adversaires', 'Ils veulent <b>les mêmes poissons</b> que toi.'); if (dead()) return;
   await pop('argent'); if (dead()) return; await spot('#money-me', 'Ton argent', 'Il sert à <b>acheter des poissons</b>.'); if (dead()) return;
-  await auction(me, T); if (dead()) return;
+  g.pas = 'sell'; await auction(me, P0); if (dead()) return; // première vente : on vend
+  turn(); await sleep(300); if (dead()) return;
+  { const p = ask(); await spot('[data-k="draw"]', 'Encore une\u00a0!', 'Cherche un poisson <b>plus rare</b>.', { tap: 1 }); await p; } if (dead()) return;
+  await reveal(me, T, { num: 12 }); if (dead()) return;
+  g.pas = 'keep'; await auction(me, T); if (dead()) return; // deuxième vente : on rachète
   // 2. la caisse d'un adversaire : je mise
   await sleep(300); if (dead()) return; await botPop(A, T, 3); if (dead()) return; HURRY = 1;
   await auction(A, T); if (dead()) return;
   // 3. le harpon
   give(C, T); g.active = 3; draw(whoHTML(C, `${C.name} a le dernier`) + cardHTML(T, true)); await sleep(500); if (dead()) return;
   await spot(`#seat-${C.id}`, 'Zut\u00a0!', `Il te manque un Thon. <b>${C.name} l’a pris.</b>`);
-  await pop('vol'); if (dead()) return; await spot('#hnow', 'Vole-le\u00a0!', 'Prends ton <b>harpon</b>.', { tap: 1 }); if (dead()) return;
-  await until(() => $('.pickh .prs button')); await spot('.pickh .prs button', 'Quelle carte\u00a0?', '<b>Touche le Thon.</b>', { tap: 1 }); if (dead()) return;
-  await until(() => { const s = $('#sea'), q = s && s._o && s._o(); return q && (q.st !== 'vise' || (q.wait <= 0 && Math.abs(q.x - q.X0) < q.cw * 1.7)); }); // le tir se fige quand la carte approche
-  { const q = $('#sea')._o(); if (q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Je tire\u00a0!' }); }
-  await until(() => cnt(me, T) >= SET && !g.hold && !$('#famx') && !$('#fx').firstChild); if (dead()) return;
+  await pop('vol'); if (dead()) return; let vise = 0; const libre = () => !g.hold && !$('#fx').firstChild && !$('#famx') && !coaching();
+  while (cnt(me, T) < SET) {
+    if (!cnt(C, T)) give(C, T); me.harp = Math.max(1, me.harp); freshSteal(); await spot('#hnow', 'Vole-le\u00a0!', 'Prends ton <b>harpon</b>.', { tap: 1 }); if (dead()) return;
+    await until(() => $('.pickh .prs button') || libre()); if (dead()) return; if (!$('.pickh .prs button')) continue;
+    await spot('.pickh .prs button', 'Quelle carte\u00a0?', '<b>Touche le Thon.</b>', { tap: 1 }); if (dead()) return;
+    await until(() => { const e = $('#sea'), q = e && e._o && e._o(); return libre() || (q && (vise || q.st !== 'vise' || (q.wait <= 0 && Math.abs(q.x - q.X0) < q.cw * 1.7))); }); if (dead()) return; // le tir se fige quand la carte approche
+    { const e = $('#sea'), q = e && e._o && e._o(); if (q && !vise && q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Je tire\u00a0!' }); vise = 1; }
+    await until(libre); if (dead()) return;
+  }
   g.active = 0; draw(`<span class="stamp good">Bravo\u00a0!</span>${cardHTML(T, true)}`); await sleep(500); if (dead()) return;
   await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Famille réunie\u00a0: <b>on ne peut plus te la voler</b>.'); if (dead()) return;
   // 4. la mouette et le poulpe
@@ -411,7 +420,10 @@ async function lessonSale(what) {
   else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Monte le prix de <b>+10</b> ou <b>+50</b>.', { tap: 1 });
   else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
   else if (what === 'lead') await spot('#panel .offer', 'Tu mènes\u00a0!', 'Le <b>dernier à miser</b> gagne la carte.');
-  else if (what === 'sell') { await spot('#panel .sell2', 'C’est ta carte', '<b>Vendre</b>\u00a0: tu prends l’argent.<br><b>Racheter</b>\u00a0: tu paies et tu la gardes.'); if (G === g) await spot('#panel .sell2 [data-k="keep"]', 'Un Thon, ça se garde\u00a0!', '<b>Rachète-le.</b>', { tap: 1 }); }
+  else if (what === 'sell') {
+    if (g.pas === 'sell') { await spot('#panel .sell2', 'C’est ta carte', '<b>Vendre</b>\u00a0: tu prends l’argent.<br><b>Racheter</b>\u00a0: tu paies et tu la gardes.'); if (G === g) await spot('#panel .sell2 [data-k="sell"]', 'Vends-le\u00a0!', 'Il ne vaut que <b>50\u00a0points</b>. Prends l’argent.', { tap: 1 }); }
+    else await spot('#panel .sell2 [data-k="keep"]', 'Celui-là, garde-le\u00a0!', 'Un Thon vaut <b>1\u00a0500\u00a0points</b>. <b>Rachète-le.</b>', { tap: 1 });
+  }
 }
 function rulesSheet() { modal(`<h2>Comment jouer</h2><button class="b bo" data-k="lecon">Tutoriel</button><button class="b bi" data-k="bref">Règles en bref</button><button class="link" data-k="close">Fermer</button>`); }
 
@@ -1238,7 +1250,7 @@ async function throwGame(def, k, coach = false) {
         const u = Math.min(1, (t - st0) / FLY), p = tip; swim(dt); y = YC + ampl * Math.sin(t * freq) * (1 - u); tip = y0 + (YC + 14 - y0) * u * u * (1.6 - .6 * u); if (Math.random() < .8) bob.push({ x: X0 + rn(-6, 6), y: tip - 50, vx: rn(-20, 20), vy: -40, r: rn(2, 5), t: 0, m: .6 });
         slow = u > .5 && Math.abs(x - X0) < cw * 1.5 && !REDUCE() ? .32 : 1; // ralenti quand ça va se jouer
         for (const o of obs) if (o.y > p - 6 && o.y < tip + 6 && Math.abs(o.x - X0) < half(o)) { bad = o; slow = 1; tip = o.y; miss('ob'); break; }
-        if (st === 'vole' && u >= 1) { slow = 1; const d = x - X0; if (Math.abs(d) < cw * big1(t) / 2 + 4 && wait <= 0) { ok = true; st = 'pris'; st0 = t; hx = d; flash = .16; shake = .3; play('hit'); vib([60, 30, 110]); burst(X0, YC, 34, 210); say2('Touché\u00a0!'); } else { mark = [x, 1]; miss(wait > 0 || d * dir < 0 ? 'tot' : 'tard'); } }
+        if (st === 'vole' && u >= 1) { slow = 1; if (coach && tries > 1) { x = X0; wait = 0; } const d = x - X0; if (Math.abs(d) < cw * big1(t) / 2 + 4 && wait <= 0) { ok = true; st = 'pris'; st0 = t; hx = d; flash = .16; shake = .3; play('hit'); vib([60, 30, 110]); burst(X0, YC, 34, 210); say2('Touché\u00a0!'); } else { mark = [x, 1]; miss(wait > 0 || d * dir < 0 ? 'tot' : 'tard'); } }
       } else if (st === 'pris') { const e = t - st0, q = Math.min(1, e / .45); rot = .26 * Math.sin(e * 42) * (1 - q); sc = 1 + .2 * Math.sin(q * 3.14); y = YC; x = X0 + hx; if (e > .52) { st = 'monte'; st0 = t; play('reel', .8); vib(20); } }
       else if (st === 'monte') { const q = Math.min(1, (t - st0) / .85), e = q * q; tip = YC + 14 + (YW - 6 - YC - 14) * e; y = tip - 14 + ch * .3 * Math.min(1, q * 3); x = X0 + hx * (1 - Math.min(1, q * 2.5)); rot = .09 * Math.sin(t * 20); xh = X0; if (Math.random() < .8) bob.push({ x: X0 + rn(-20, 20), y: y + ch / 2, vx: rn(-20, 20), vy: 60, r: rn(2, 6), t: 0, m: .6 }); if (q === 1) { st = 'gagne'; st0 = t; y0 = y; splash(26); bob = []; flash = .1; shake = .2; play('got'); play('rev' + Math.max(3, r), .7); vib([40, 30, 90]); say2('Volée\u00a0!'); } }
       else if (st === 'gagne') { const q = Math.min(1, (t - st0) / .5), e = 1 - (1 - q) ** 3; y = y0 + (H * .45 - y0) * e - 40 * Math.sin(q * 3.14); x = X0; const S = Math.min(W * .56, H * .3) / cw; sc = 1 + (S - 1) * (q < 1 ? 1 + 1.7 * (q - 1) ** 3 + .7 * (q - 1) ** 2 + 0 : 1); if (q === 1) sc = S * (1 + .015 * Math.sin((t - st0) * 5)); rot = (1 - e) * 6.28 * .5 * 0 + .03 * Math.sin(t * 3); if (t - st0 > 1.25 && !out) { out = true; ls('lc_tirs', n0 + 1); setTimeout(() => { if (sea.isConnected) $('#fx').innerHTML = ''; res(true); }, 60 / SPD); } }
@@ -1369,7 +1381,7 @@ const freshSteal = () => { const e = $('#hnow'); if (e && G) e.outerHTML = steal
 async function stealNow() {
   if (!canSteal()) { if (G && ME().harp < 1) toast('Plus de harpon'); return; }
   const g = G, me = ME(), prev = PICK, h0 = HURRY; let rel; G.hold = new Promise(r => { rel = r; }); PICK = null; HURRY = 1; const dead = () => G !== g;
-  const tg = targets(me).sort((a, b) => cnt(me, b.k) - cnt(me, a.k) || F[b.k].v - F[a.k].v); play('ready', .8); vib(15);
+  const tg = targets(me).filter(t => !G.first || t.k === 'cheval').sort((a, b) => cnt(me, b.k) - cnt(me, a.k) || F[b.k].v - F[a.k].v); play('ready', .8); vib(15);
   $('#fx').innerHTML = `<div class="fx pickh"><h1>Vole une carte</h1><div class="prs">${tg.map((t, i) => `<button data-k="h${i}" aria-label="${F[t.k].n} de ${t.to.name}">${hsCard(t.k, tg.length > 6 ? 70 : 88)}${av(t.to.av, 32)}</button>`).join('')}</div><button class="b bi" data-k="back">Retour</button></div>`;
   let k; do { k = await ask(); if (dead()) return; } while (k !== 'back' && !/^h\d+$/.test(k));
   $('#fx').innerHTML = '';
@@ -1615,7 +1627,7 @@ async function auction1(seller, k, n = 1) {
   const maxes = Object.fromEntries(G.players.map(p => [p.id, p.bot && p !== seller ? bmax(p) : 0]));
   maxes[opener.id] = Math.max(openA, Math.min(total(opener), maxes[opener.id])); // celui qui ouvre ne bluffe jamais : la vente aboutit toujours
   maxes[rival.id] = Math.max(maxes[rival.id], Math.min(total(rival), openA + 10 * (1 + Math.floor(Math.random() * 3))));
-  G.mx = maxes; if (G.first) { for (const x in maxes) maxes[x] = 0; maxes[opener.id] = openA; maxes[rival.id] = iSell ? openA + 20 : 0; }
+  G.mx = maxes; if (G.first) { for (const x in maxes) maxes[x] = 0; maxes[opener.id] = iSell ? openA + 70 : openA; maxes[rival.id] = iSell ? openA + 80 : 0; }
   const scene = (st, el) => `<!----><div class="cscene ${st}"><i class="etal"></i><i class="gav"></i>${fog && !iSell ? `<div class="cardbtn">${fogCard(104, 'pcard')}</div>` : withX2(cardHTML(k, true).replace('id="pcard"', `id="pcard" data-live="${k}"`), n)}${candleHTML(st, el)}</div>`;
   let wideT = 0; const live = () => { const e = $('#pcard'); if (e && wideT > performance.now()) e.classList.add('wide'); }; // le prix monte : les yeux s'écarquillent
   const jump = () => { wideT = performance.now() + 900; live(); setTimeout(() => { const e = $('#pcard'); if (e && performance.now() >= wideT - 30) e.classList.remove('wide'); }, 920); };
@@ -1627,7 +1639,7 @@ async function auction1(seller, k, n = 1) {
 
   let off = 0, last = Date.now(), held = false; const clk = () => Date.now() - off; // horloge de la vente, qui sait s'arrêter
   const top = {}, feed = [], t0 = clk();
-  const small = f.r <= 2, safe = G.first ? T(iSell ? 3400 : 2600) : T(flash ? (f.r >= 3 ? 2100 : 1500) + Math.random() * 500 : 2700 + Math.random() * 1000), life = safe + (G.first ? T(iSell ? 2600 : 3400) : T(flash ? 900 + Math.random() * (f.r >= 3 ? 1500 : 900) : 1100 + Math.random() * 3000)); // durée tirée au sort, jamais montrée
+  const small = f.r <= 2, safe = G.first ? T(iSell ? (G.pas === 'sell' ? 5600 : 4300) : 2600) : T(flash ? (f.r >= 3 ? 2100 : 1500) + Math.random() * 500 : 2700 + Math.random() * 1000), life = safe + (G.first ? T(iSell ? 2600 : 3400) : T(flash ? 900 + Math.random() * (f.r >= 3 ? 1500 : 900) : 1100 + Math.random() * 3000)); // durée tirée au sort, jamais montrée
   let best = { a: 0, p: null }, since = t0, done = false, blown = null, vac = false, hot = false, nextBot = t0 + T((900 + Math.random() * 700) * (flash ? .7 : 1)), lastBeat = 0, wasLead = false;
   const bid = (p, a) => {
     if (done || a <= best.a || p === seller) return;
@@ -1650,7 +1662,7 @@ async function auction1(seller, k, n = 1) {
     live(); if (vac && mineLead && !iSell && me.puff && pp && !G.first && !ls('lc_tip3_souffle')) tip('souffle', 'Souffle\u00a0!', 'Éteins la bougie\u00a0: tu gagnes tout de suite. <b>Une seule fois par partie\u00a0!</b>');
     else PICK = key => { if (key === 'b10') bid(me, best.a + 10); else if (key === 'b50') bid(me, best.a + 50); else if (key === 'b100') bid(me, best.a + 100); else if (key === 'blow') blow(me); else paint(); };
   };
-  bid(opener, openA); if (G.first) lessonSale(iSell ? 'mine' : 'bid');
+  bid(opener, openA); if (G.first && !(iSell && G.pas === 'keep')) lessonSale(iSell ? 'mine' : 'bid');
   await new Promise(res => {
     const iv = setInterval(() => {
       if (!G) { done = true; clearInterval(iv); return res(); }
@@ -1660,7 +1672,7 @@ async function auction1(seller, k, n = 1) {
       if (G.first && !iSell && best.p !== me) off += gap; // la bougie attend la première mise
       const now = clk(), el = now - t0;
       if (done || el >= life) { done = true; clearInterval(iv); PICK = null; return res(); }
-      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first) { if (iSell) setTimeout(lessonSale, 250 / SPD, 'vac'); else if (best.p === me) setTimeout(lessonSale, 60, 'souffle'); } }
+      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first) { if (iSell) { if (G.pas === 'sell') setTimeout(lessonSale, 250 / SPD, 'vac'); } else if (best.p === me) setTimeout(lessonSale, 60, 'souffle'); } }
       const ten = el < safe * .55 ? 0 : el < safe ? .22 * (el - safe * .55) / (safe * .45) : Math.min(1, .3 + .7 * (el - safe) / T(7500)); // tension : monte avec le temps, sans trahir la fin
       if (ten > 0 && now - lastBeat > T(1050 - 640 * ten)) { lastBeat = now; beat(ten, vac && !iSell); }
       const lead = best.p;
@@ -1668,10 +1680,10 @@ async function auction1(seller, k, n = 1) {
       if (vac && !G.first && lead.bot && lead.puff && f.r >= 3 && now - since > T(1100) && Math.random() < .022) { blow(lead); return; }
       if (G.inkB && !vac && !flash && !iSell && !G.train && !calme() && f.r >= 3 && top[me.id] && !lead.ink && lead !== me && Math.random() < .04) inkMe(lead);
       if (now >= nextBot) {
-        nextBot = now + T((vac ? 450 + Math.random() * 950 : 600 + Math.random() * 1300) * (flash ? .7 : 1));
+        nextBot = now + T(G.first && iSell ? 520 + Math.random() * 360 : (vac ? 450 + Math.random() * 950 : 600 + Math.random() * 1300) * (flash ? .7 : 1));
         if (vac && !hot && !G.first && Math.random() < .5) { hot = true; const h = rnd(bots); if (!h.ink) maxes[h.id] = Math.max(maxes[h.id], Math.min(total(h), best.a + 10 + Math.floor(Math.random() * 3) * 10)); } // coup de chaud
         const want = bots.filter(p => p !== lead && !p.ink && maxes[p.id] >= best.a + 10);
-        if (want.length) { const p = rnd(want), gap = maxes[p.id] - best.a; if (G.tide && !fog && !p.tps && gap >= 20 && maxes[p.id] === total(p) && cnt(p, k) === SET - 1 && Math.random() < .4) { p.tps = 1; toast(`${p.name} fait tapis\u00a0!`, 'gold'); return bid(p, total(p)); } bid(p, best.a + (gap >= 200 && Math.random() < .3 ? 100 : gap >= 80 && Math.random() < .4 ? 50 : 10)); }
+        if (want.length) { const p = rnd(want), gap = maxes[p.id] - best.a; if (G.tide && !fog && !p.tps && gap >= 20 && maxes[p.id] === total(p) && cnt(p, k) === SET - 1 && Math.random() < .4) { p.tps = 1; toast(`${p.name} fait tapis\u00a0!`, 'gold'); return bid(p, total(p)); } bid(p, best.a + (G.first ? (iSell && gap >= 30 && Math.random() < .3 ? 20 : 10) : gap >= 200 && Math.random() < .3 ? 100 : gap >= 80 && Math.random() < .4 ? 50 : 10)); }
       }
     }, Math.max(12, 100 / SPD));
   });
@@ -1702,7 +1714,7 @@ async function auction1(seller, k, n = 1) {
         <div class="sell2">${`<button class="b bo sellb col" data-k="sell">Vendre<small>+${fmt(A)}</small></button>`}
         <button class="b bi sellb col" ${can ? 'data-k="keep"' : 'disabled'}>Racheter<small>${can ? '−' + fmt(A) : `il te manque ${fmt(A - total(me))}`}</small></button></div>`);
       if (G.first) lessonSale('sell');
-      { let d; do { d = await ask(); if (!G) return; } while (d !== 'keep' && d !== 'sell'); keep = d === 'keep'; }
+      { let d; do { d = await ask(); if (!G) return; } while ((d !== 'keep' && d !== 'sell') || (G.first && d !== G.pas)); keep = d === 'keep'; }
     } else { const c = cnt(seller, k); keep = !G.first && !seller.kept && (c === SET - n || (c === SET - 2 && F[k].r >= 4)) && value(seller, k) * n * 1.2 >= A && Math.random() < .85; if (!keep && c && G.deck.length <= 3 && !openFam().some(f => f.k !== k && cnt(seller, f.k))) keep = true; if (keep) seller.kept = 1; }
   }
   if (!G) return;

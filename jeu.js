@@ -228,7 +228,7 @@ async function tip(key, title, text) {
 
 // ---------- chargement au lancement
 async function boot() {
-  $('#app').innerHTML = `<div class="load"><div class="logo">${ART.logo}</div><div class="lbar" style="--d:.6s"><i></i></div><div class="ltip">Connexion à la criée…</div></div>`;
+  $('#app').innerHTML = `<div class="load"><div class="logo">${ART.logo}</div><div class="lbar" style="--d:.6s"><i></i></div><div class="ltip">Ouverture de la criée…</div></div>`;
   wakeAudio(); await Promise.all([sleep(700), GOK]);
   if ((SOUND || AMB) && AC && AC.state !== 'running') {
     $('.lbar').remove(); $('.ltip').outerHTML = '<div class="gate">Touche l’écran pour embarquer</div>';
@@ -576,7 +576,7 @@ function draw(center, cls = '') {
   stage(true); const vt = true, en = !!G.vente, bc = document.body.classList; bc.add('vente'); bc.toggle('enc', en); bc.toggle('hvac', vt && /dying/.test(cls)); bc.toggle('hnoir', vt && /dark/.test(cls)); if (vt) layHall(); const sc = /feu/.test(cls) ? 'salle' : 'port'; if (sc !== sceneSnd) setAmb(sc);
   $('#app').innerHTML = `<div class="bar"><button class="ic" data-k="quit" aria-label="Quitter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       ${G.train ? `<span class="info" style="padding-left:14px">${G.first ? 'Découverte' : 'Essai'}</span>` : `<span class="info" aria-label="${plural(G.deck.length, 'caisse')}">${G.deck.length ? `<i class="im i-caisse"></i>${G.deck.length}` : 'Duels'}</span>${rulePill()}`}</div>
-    <div class="bots">${G.players.slice(1).map(p => `<div class="bot ${G.active === G.players.indexOf(p) ? 'on' : ''} ${vt && G.pan && G.pan[p.id] ? 'bid' : ''} ${(G.vente ? G.lead === p.id : G.active === G.players.indexOf(p)) ? 'lead' : ''} ${vt && G.won === p.id ? 'won' : ''}" id="seat-${p.id}">${vt ? avE(p.av, 46) + panHTML(p, G.players.indexOf(p) - 1) : av(p.av, 46)}<span class="nm">${p.name}${sigBar(p)}</span>
+    <div class="bots">${G.players.slice(1).map(p => `<div class="bot ${G.active === G.players.indexOf(p) ? 'on' : ''} ${vt && G.pan && G.pan[p.id] ? 'bid' : ''} ${(G.vente ? G.lead === p.id : G.active === G.players.indexOf(p)) ? 'lead' : ''} ${vt && G.won === p.id ? 'won' : ''}" id="seat-${p.id}">${vt ? avE(p.av, 46) + panHTML(p, G.players.indexOf(p) - 1) : av(p.av, 46)}<span class="nm">${p.name}</span>
       <span class="botbills" id="money-${p.id}" aria-label="${plural(p.bills.length, 'billet')}">${fanHTML(p.bills.length)}</span>
       <div class="minis">${FISH.filter(f => cnt(p, f.k)).map(f => `<button class="mini" data-k="card" data-f="${f.k}" aria-label="${f.n} : ${cnt(p, f.k)}">${fishArt(f.k, true)}<b>${cnt(p, f.k)}</b></button>`).join('') }</div>
       <span class="st">${G.think === p.id ? '<span class="think"><i></i><i></i><i></i></span>' : ''}</span></div>`).join('')}</div>
@@ -750,22 +750,6 @@ function payHTML(paid, price) {
 }
 function pay(payer, payee, amount) { const b = bestPay(payer.bills, amount) || []; moveBills(payer, payee, b); return b; }
 
-// ---------- ambiance « en ligne » : purement décorative, n'influence jamais la partie (les adversaires sont joués par le jeu)
-const NETN = ['Reconnexion', 'Réseau faible', 'Réseau moyen', 'Bon réseau', 'Très bon réseau'];
-const sigSVG = n => `<svg width="19" height="15" viewBox="0 0 19 15" aria-hidden="true">${[0, 1, 2, 3].map(i => `<rect x="${i * 4.8 + .6}" y="${10 - i * 3}" width="3.6" height="${4.4 + i * 3}" rx="1.2" fill="${i < n ? (n >= 3 ? '#5BEA8C' : n === 2 ? '#FFC928' : '#FF6B7A') : 'rgba(6,18,54,.55)'}"/>`).join('')}</svg>`;
-setInterval(() => {
-  if (!G || G.train || document.hidden) return;
-  G.players.forEach((p, i) => {
-    if (!p.bot) return; const was = p.net ?? 4; let n = was; const r = Math.random();
-    if (p.cut) { if (--p.cut === 0) { n = 3; p.back = 2; } }
-    else if (p.back) p.back--;
-    else if (r < .25) n = Math.max(2, was - 1); else if (r < .7) n = Math.min(4, was + 1); else if (r < .74) n = 1;
-    if (!p.cut && !p.back && (G.cuts || 0) < 2 && !G.players.some(q => q.cut) && G.active !== i && G.think !== p.id && Math.random() < .009) { G.cuts = (G.cuts || 0) + 1; p.cut = 2; n = 0; } // deux petites coupures par partie, jamais pendant son tour
-    p.net = n; const e = document.getElementById('sig-' + p.id), s = seatEl(p); if (!e || !s) return;
-    if (n !== was) { e.innerHTML = sigSVG(n); e.setAttribute('aria-label', NETN[n]); }
-    
-  });
-}, 1500);
 async function tide() {
   G.tide = 1; G.players.forEach(p => { p.harp = Math.min(4, p.harp + 1); });
   play('rev4', .8); vib([30, 30, 60]);
@@ -782,14 +766,11 @@ function famFx(k) {
   const end = () => { if (!d.isConnected) return; d.classList.add('bye'); setTimeout(() => d.remove(), 260 / SPD); if (g.hold === p) g.hold = null; rel(); };
   setTimeout(end, D); setTimeout(() => d.addEventListener('pointerdown', end), D * .5); return p;
 }
-// ---------- ambiance de jeu en ligne (décor : la règle du jeu précise que les adversaires sont joués par le jeu)
-const sigBar = p => `<i class="sgb s${p.sig ?? 4}" data-sig="${p.id}"><i></i><i></i><i></i></i>`;
-setInterval(() => { if (!G || G.train || document.hidden) return; const p = G.players[1 + Math.floor(Math.random() * 3)]; if (!p || G.vente) return;
-  p.sig = Math.random() < .72 ? 4 : Math.random() < .7 ? 3 : 2; document.querySelectorAll(`[data-sig="${p.id}"]`).forEach(e => { e.className = "sgb s" + p.sig; }); }, 3800);
+// ---------- la table se remplit
 async function lobby(seats, token, kept) {
-  const me = { av: LOOK(), name: NAME(), lv: portOf(TRO()) }, row = (p, i) => p ? `<div class="ls in ${i ? '' : 'me'}">${av(p.av, 54)}<span><b>${p.name}</b><small>${PORTS[Math.max(0, Math.min(PORTS.length - 1, p.port ?? me.lv))][0]}</small></span>${sigBar(p)}<em>Prêt</em></div>` : `<div class="ls"><span class="lq"><i></i><i></i><i></i></span><span><b>Recherche…</b></span></div>`;
+  const me = { av: LOOK(), name: NAME(), lv: portOf(TRO()) }, row = (p, i) => p ? `<div class="ls in ${i ? '' : 'me'}">${av(p.av, 54)}<span><b>${p.name}</b><small>${PORTS[Math.max(0, Math.min(PORTS.length - 1, p.port ?? me.lv))][0]}</small></span><em>Prêt</em></div>` : `<div class="ls"><span class="lq"><i></i><i></i><i></i></span><span><b>Place libre</b></span></div>`;
   const got = [0, 1, 2].map(i => i < kept ? seats[i] : null), a = portOf(TRO()); seats.forEach(s => { s.port = Math.max(0, Math.min(PORTS.length - 1, a + Math.floor(Math.random() * 3) - 1)); });
-  $('#app').innerHTML = `<div class="lob"><h1 id="lbt">Recherche d’adversaires…</h1><div class="lbl">${row(me, 0)}${got.map((p, i) => `<div id="ls${i}">${row(p, i + 1)}</div>`).join('')}</div><div class="lbn"><b id="lbn">${1 + kept}</b>/4 à table</div></div>`;
+  $('#app').innerHTML = `<div class="lob"><h1 id="lbt">La table se remplit…</h1><div class="lbl">${row(me, 0)}${got.map((p, i) => `<div id="ls${i}">${row(p, i + 1)}</div>`).join('')}</div><div class="lbn"><b id="lbn">${1 + kept}</b>/4 à table</div></div>`;
   for (let i = kept; i < 3; i++) { await sleep(420 + Math.random() * 900); if (token !== MM) return false; got[i] = seats[i]; const e = $('#ls' + i); if (!e) return false; e.innerHTML = row(seats[i], i + 1); $('#lbn').textContent = 2 + i; play('bid2', .7, .9 + i * .12); vib(12); }
   $('#lbt').textContent = 'Table complète\u00a0!'; $('.lob').classList.add('ok'); play('ready', .8); vib([20, 40, 20]); await sleep(1000); return token === MM;
 }
@@ -1616,7 +1597,7 @@ function end() {
     // certains restent, d'autres partent
     const stay = opps.filter(() => Math.random() < .6);
     const left = opps.filter(o => !stay.includes(o));
-    if (left.length) { $('#app').innerHTML = `<div class="load"><div class="spinner"></div><div class="ltip">${left.map(o => `${o.name} a quitté la table`).join('<br>')}<br><br>On cherche ${left.length > 1 ? 'd’autres adversaires' : 'un autre adversaire'}…</div></div>`; await sleep(1500); }
+    if (left.length) { $('#app').innerHTML = `<div class="load"><div class="spinner"></div><div class="ltip">${left.map(o => `${o.name} a quitté la table`).join('<br>')}<br><br>La table se remplit…</div></div>`; await sleep(1500); }
     matchmaking(stay);
   });
 }

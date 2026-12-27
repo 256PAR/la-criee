@@ -1587,3 +1587,25 @@ body.hvac .bots::after{opacity:.75}body.hnoir .bots::after{opacity:1}
 #coach .cskip{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);min-height:44px;padding:0 16px;border-radius:14px;background:#0F2350;color:#fff;font:900 1rem Nunito,sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.35);pointer-events:auto;z-index:3}
 @media (max-height:600px){#coach h2{font-size:1.4rem}#coach p{font-size:1.1rem}#coach .cbub{padding:14px}#coach .cbub .b{min-height:48px;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){#coach,#coach .hole,#coach .cbub{animation:none}}
+
+/* ===== v54 : marins en dessin animé ===== */
+.mzv{width:100%!important;height:100%!important;overflow:visible!important;display:block}
+.mb{opacity:0;animation:mcli 4s linear infinite}@keyframes mcli{0%,95.9%{opacity:0}96%,99%{opacity:1}99.1%,100%{opacity:0}}
+.mzv .zm2,.mzv .zl{opacity:0}
+.mzv .zsm{opacity:.75}
+@media (prefers-reduced-motion:no-preference){
+#app .mzv .zb{animation:zbr 3.4s ease-in-out infinite!important;transform-origin:324px 735px}@keyframes zbr{50%{transform:scale(1.012,1.022)}}
+#app .mzv .zh{animation:zhd 6.8s ease-in-out infinite!important;transform-origin:324px 520px}@keyframes zhd{0%,100%{transform:rotate(-1.6deg)}25%{transform:translateY(-7px) rotate(0)}50%{transform:rotate(1.8deg)}75%{transform:translateY(-7px) rotate(0)}}
+#app .mzv .zy{animation:zey 6.2s linear infinite!important}@keyframes zey{0%,20%{transform:none}22%,40%{transform:translate(-13px,1px)}42%,62%{transform:none}64%,82%{transform:translate(9px,-3px)}84%,100%{transform:none}}
+#app .mzv .zl{animation:mcli 3.9s linear infinite!important}
+#app .mzv .zm1{animation:zm1 7s linear infinite!important}@keyframes zm1{0%,55%{opacity:1}55.1%,78%{opacity:0}78.1%,100%{opacity:1}}
+#app .mzv .zm2{animation:zm2 7s linear infinite!important;transform-origin:324px 455px}@keyframes zm2{0%,55%{opacity:0;transform:none}55.1%{opacity:1;transform:scaleY(.7)}59%{transform:scaleY(1)}62%{transform:scaleY(.75)}66%{transform:scaleY(1.05)}70%{transform:scaleY(.8)}78%{opacity:1;transform:scaleY(.9)}78.1%,100%{opacity:0;transform:none}}
+#app .mzv .zf{animation:zfr 3.4s ease-in-out infinite!important;transform-origin:574px 568px}@keyframes zfr{0%,100%{transform:none}50%{transform:translateY(-8px) rotate(3deg)}}
+}
+@media (prefers-reduced-motion:reduce){.mb{animation:none}}
+.lki .th.t0 .mz,.lki .th.t1 .mz{scale:1.38!important;transform-origin:50% 34%!important}
+.lki .th.t2 .mz{scale:1.25!important;transform-origin:50% 100%!important}
+@media (max-height:720px){.lk{gap:5px!important}.lki .th{aspect-ratio:1.42!important}.lkg.lk3 .th{aspect-ratio:1.5!important}.lkcol{min-height:46px}.lk>.b{min-height:52px!important}}
+@media (max-height:600px){.lki .th{aspect-ratio:1.55!important}.lkbig{width:min(50vw,22dvh)!important}.lkt button{min-height:32px!important}.lki{padding-bottom:4px}}
+@media (max-height:720px){.lki .th.tho{aspect-ratio:1.2!important}}@media (max-height:600px){.lki .th.tho{aspect-ratio:1.35!important}}
+.lki.lock .th.tho .im{top:16%!important;height:84%!important;bottom:auto!important}.nob{aspect-ratio:1!important;width:auto!important;max-width:none}

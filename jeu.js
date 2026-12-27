@@ -234,7 +234,7 @@ async function boot() {
   wakeAudio(); await Promise.all([sleep(700), GOK]);
   if ((SOUND || AMB) && AC && AC.state !== 'running') {
     $('.lbar').remove(); $('.ltip').outerHTML = '<div class="gate">Touche l’écran pour embarquer</div>';
-    await new Promise(r => { const go = () => { document.removeEventListener('click', go, true); wakeAudio(); r(); }; document.addEventListener('click', go, true); $('.load').style.minHeight = '100dvh'; });
+    await new Promise(r => { const go = e => { if (HAP && HAP.contains(e.target)) return; document.removeEventListener('click', go, true); wakeAudio(); r(); }; document.addEventListener('click', go, true); $('.load').style.minHeight = '100dvh'; });
   }
   ls('lc_tuto4', '1'); home();
 }
@@ -355,7 +355,7 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
       requestAnimationFrame(place);
     };
     const end = () => { document.removeEventListener('click', cap, true); d.remove(); };
-    const cap = e => { if (!d.isConnected) return document.removeEventListener('click', cap, true); if (o.tap && !d.contains(e.target)) { end(); res(); } }; // le toucher continue vers le vrai bouton
+    const cap = e => { if (!d.isConnected) return document.removeEventListener('click', cap, true); if (HAP && HAP.contains(e.target)) return; if (o.tap && !d.contains(e.target)) { if (sel && !(e.target.closest && e.target.closest(sel))) { e.stopPropagation(); e.preventDefault(); return; } end(); res(); } }; // le toucher continue vers le vrai bouton
     document.addEventListener('click', cap, true);
     d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.cskip')) { play('tap', .7); end(); return lessonOut(); } if (e.target.closest('.cbub .b')) { play('tap', .7); end(); res(); } });
     place();
@@ -403,9 +403,13 @@ async function lesson(back = false) {
   await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Famille réunie\u00a0: <b>on ne peut plus te la voler</b>.'); if (dead()) return;
   // 4. la mouette et le poulpe
   g.lat = 1; me.gull = me.ink = 1; g.active = 0; turn(); await sleep(350); if (dead()) return;
-  await pop('gull'); if (dead()) return; await spot('[data-k="att-gull"]', 'Ta mouette', 'Elle <b>vole de l’argent</b>. Essaie\u00a0!', { tap: 1 }); if (dead()) return;
-  await until(() => $('.pickj .prs button')); await spot('.pickj .prs', 'À qui\u00a0?', '<b>Choisis un adversaire.</b>', { tap: 1 }); if (dead()) return;
-  await until(() => (!me.gull || !$('.pickj')) && !g.hold && !$('#fx').firstChild); if (dead()) return; await sleep(500); if (dead()) return;
+  await pop('gull'); if (dead()) return;
+  while (me.gull) { // quoi que touche le joueur, on revient toujours à la mouette
+    if (!$('.pickj .prs button')) { await until(() => libre() || $('.pickj .prs button')); if (dead()) return; if (!me.gull) break; }
+    if (!$('.pickj .prs button')) { await spot('[data-k="att-gull"]', 'Ta mouette', 'Elle <b>vole de l’argent</b>. Essaie\u00a0!', { tap: 1 }); if (dead()) return; await until(() => $('.pickj .prs button') || libre()); if (dead()) return; if (!$('.pickj .prs button')) continue; }
+    await spot('.pickj .prs', 'À qui\u00a0?', '<b>Choisis un adversaire.</b>', { tap: 1 }); if (dead()) return; await until(libre); if (dead()) return;
+  }
+  await until(libre); if (dead()) return; await sleep(500); if (dead()) return;
   await pop('ink'); if (dead()) return; await spot('[data-k="att-ink"]', 'Ton poulpe', 'Il aveugle un adversaire\u00a0: <b>plus de mise</b> pendant une vente.<small>Mouette et poulpe\u00a0: une fois chacun par partie.</small>'); if (dead()) return;
   await spot(null, 'Ton voyage', `Bien classé, tu gagnes des <b>coupes</b>.${voyHTML()}`);
   await spot(null, 'Tu sais jouer\u00a0!', 'Le plus de points gagne.<br><b>2\u00a0familles = points doublés.</b><small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });

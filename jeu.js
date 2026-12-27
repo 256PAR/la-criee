@@ -124,6 +124,8 @@ document.addEventListener('click', e => {
   if (k === 'gifts') return giftSheet();
   if (k === 'hnow') return void stealNow();
   if (/^att-/.test(k)) return void attNow(k.slice(4));
+  if (k === 'atts') return attSheet();
+  if (/^eq-/.test(k)) { attPut(k.slice(3)); play('card', .8); vib(12); const m = $('#modal .box'), y = m ? m.scrollTop : 0; attSheet(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } return; }
   if (k === 'album') return albumSheet();
   if (k.startsWith('alb-')) return albumCard(k.slice(4));
   if (/^wear\d+$/.test(k)) { ls('lc_look', wear(+k.slice(4))); closeModal(); play('got'); if (!G) { PICK = null; home(); } return; }
@@ -196,7 +198,7 @@ const numHTML = n => n ? `<i class="im cn i-n${n}"></i>` : '';
 async function pickCrate(n) { // rend la place de la caisse choisie dans la pioche ; chaque caisse garde son numéro toute la partie
   const real = G && !G.train, luck = +ls('lc_luck') || 0, c = 3, left = real ? FISH.map(f => [f, G.deck.filter(k => k === f.k).length]) : [];
   const cell = real ? Array.from({ length: G.num.length + Object.keys(G.open).length }, (_, i) => i + 1) : [7, 13, 3].slice(0, n);
-  $('#fx').innerHTML = `<div class="fx kx pickall"><h1>Quel numéro\u00a0?</h1>${real && G.num.includes(luck) ? `<p class="lucky">Le ${luck} t’a déjà porté chance</p>` : ''}<div class="crates ${cell.length > 3 ? 'many' : ''}" id="crates">${cell.map((q, i) => real && G.open[q] ? `<span class="gone" aria-label="Caisse ${q} déjà ouverte">${fishArt(G.open[q], true)}</span>` : `<button class="crate" data-k="c${q}" aria-label="Caisse numéro ${q}" style="animation-delay:${i * .03}s">${crateSVG()}${numHTML(q)}${q === luck && real ? CLOVER : ''}</button>`).join('')}</div>
+  $('#fx').innerHTML = `<div class="fx kx pickall"><h1>Quel numéro\u00a0?</h1>${real && G.num.includes(luck) ? `<p class="lucky">Le ${luck} t’a déjà porté chance</p>` : ''}<div class="crates ${cell.length > 3 ? 'many' : ''}" id="crates">${cell.map((q, i) => real && G.open[q] ? `<span class="gone" aria-label="Caisse ${q} déjà ouverte">${fishArt(G.open[q], true)}</span>` : `<button class="crate" data-k="c${q}" aria-label="Caisse numéro ${q}" style="animation-delay:${i * .03}s">${crateSVG()}${numHTML(q)}${real && G.peek && G.peek[q] ? `<span class="pkf">${fishArt(G.deck[G.num.indexOf(q)], true)}</span>` : ''}${q === luck && real ? CLOVER : ''}</button>`).join('')}</div>
     ${left.length ? `<div class="left5"><b>Encore dedans</b><div>${left.map(([f, q]) => `<span class="l5 r${f.r} ${q ? '' : 'no'}" aria-label="${f.n} : ${q}">${fishArt(f.k, true)}<em>${q}</em></span>`).join('')}</div></div>` : ''}</div>`;
   let i = -1; while (i < 0) { const k = await ask(); if (/^c\d+$/.test(k)) i = +k.slice(1); }
   play('knock'); vib(20);
@@ -310,7 +312,7 @@ function home() {
     <div class="hrow"><button class="hero" data-k="look" aria-label="Habiller mon marin"><span class="bd">${layersEy(LOOK())}</span><u>${PEN(16)}</u></button></div>
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}</button>
-    <div class="tt"><button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button><button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button></div></div>`;
+    <div class="tt"><button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button><button class="stepc" data-k="atts"><i class="im i-poulpe"></i>Attaques${ls('lc_attn') ? '<em>1</em>' : ''}</button><button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button></div></div>`;
   ask().then(k => k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
@@ -414,6 +416,7 @@ async function lesson(back = false) {
   }
   await until(libre); if (dead()) return; await sleep(500); if (dead()) return;
   await pop('ink'); if (dead()) return; await spot('[data-k="att-ink"]', 'Ton poulpe', 'Il aveugle un adversaire\u00a0: <b>plus de mise</b> pendant une vente.<small>Mouette et poulpe\u00a0: une fois chacun par partie.</small>'); if (dead()) return;
+  await spot(null, 'Gagne des attaques', `<b>Une après chaque partie.</b> Tu en choisis <b>2</b> avant de jouer.<span class="atrow">${ATK.map(aIco).join('')}</span><small>Les doubles les rendent plus fortes.</small>`); if (dead()) return;
   await spot(null, 'Ton voyage', `Bien classé, tu gagnes des <b>coupes</b>.${voyHTML()}`);
   await spot(null, 'Tu sais jouer\u00a0!', 'Le plus de points gagne.<br><b>2\u00a0familles = points doublés.</b><small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
   lessonOut();
@@ -435,6 +438,7 @@ async function lessonSale(what) {
 function sousSheet(p) {
   if (!p || G.first || G.hold || $('#modal').firstChild || $('#fx').firstChild) return; const me = p === ME(); play('tap', .6);
   modal(me ? `<h2>Tes billets</h2>${grpBills(p.bills)}<p>En tout\u00a0: <b>${fmt(total(p))}</b></p><button class="b bi" data-k="close">Fermer</button>`
+    : p.vu ? `<h2>${p.name}</h2>${grpBills(p.bills)}<p>En tout\u00a0: <b>${fmt(total(p))}</b></p><button class="b bi" data-k="close">Fermer</button>`
     : `<h2>${p.name}</h2><p>Il lui reste <b>${plural(p.bills.length, 'billet')}</b>.<br>Leur valeur est cachée.</p><p>Au départ, chacun a <b>300</b>\u00a0:</p>${grpBills(p.boss ? [...START_BILLS, 100] : START_BILLS)}<button class="b bi" data-k="close">Fermer</button>`.replace('chacun a <b>300', p.boss ? 'il a <b>400' : 'chacun a <b>300'));
 }
 function rulesSheet() { modal(`<h2>Comment jouer</h2><button class="b bo" data-k="lecon">Tutoriel</button><button class="b bi" data-k="bref">Règles en bref</button><button class="link" data-k="close">Fermer</button>`); }
@@ -660,6 +664,10 @@ const O = {
   harpon: [110, 1154, bois(200, 1140) + zl('M36 330L74 350M36 370L74 390M36 410L74 430', 15, '#FFC928') + zp(pointe, '#DCE4F2')], harp2: [84, 399, `<g transform="scale(.76)">${zl('M55 470V488', 60)}${bois(150, 456)}${ze(55, 486, 26, 26, 'none', 26)}${ze(55, 486, 26, 26, 'none', 0)}<circle cx="55" cy="486" r="26" fill="none" stroke="#FFC928" stroke-width="10"/>${zl('M34 244L76 264M34 288L76 308M34 332L76 352', 15, '#FFC928')}${zp('M55 8L102 130L55 156L8 130Z', '#DCE4F2')}</g>`],
   poulpe: [200, 200, ['M70 128Q56 172 22 160', 'M88 138Q84 182 56 184', 'M130 128Q144 172 178 160', 'M112 138Q116 182 144 184'].map(d => zl(d, 38)).join('') + ['M70 128Q56 172 22 160', 'M88 138Q84 182 56 184', 'M130 128Q144 172 178 160', 'M112 138Q116 182 144 184'].map(d => zl(d, 22, '#9A55E8')).join('') + zp('M46 116Q28 88 34 62Q44 16 100 14Q156 16 166 62Q172 88 154 116Q146 152 100 152Q54 152 46 116Z', '#9A55E8', 9) + zs('M138 26Q184 58 154 116Q146 150 104 152Q150 118 138 26Z') + ze(64, 42, 12, 8, '#C99BFF', 0) + yeux(0, [74, 126], 82, 21, 24, { lid: '#7B3CC8', sk: '#7B3CC8', t: 7, h: 6 }) + zl('M86 124Q102 136 118 120', 8)],
   encre: [220, 200, zn('M110 18Q132 14 140 40Q164 22 182 44Q196 66 174 82Q212 84 210 108Q204 130 174 122Q190 150 168 166Q146 174 134 150Q128 190 106 186Q86 180 92 148Q70 172 50 156Q36 138 54 120Q16 128 12 102Q14 80 46 82Q24 58 44 40Q66 30 82 50Q88 20 110 18Z', '#1E1440') + zn('M62 74Q84 50 116 52Q94 62 76 88Q64 90 62 74Z', '#5B479C') + ze(24, 44, 9, 9, '#1E1440', 0) + ze(196, 158, 11, 11, '#1E1440', 0) + ze(190, 30, 7, 7, '#1E1440', 0)],
+  crabe: [200, 200, zl('M52 128L20 146M56 146L30 172M148 128L180 146M144 146L170 172', 22) + zl('M52 128L20 146M56 146L30 172M148 128L180 146M144 146L170 172', 9, '#E5383B') + zl('M56 108Q26 104 34 74M144 108Q174 104 166 74', 28) + zl('M56 108Q26 104 34 74M144 108Q174 104 166 74', 13, '#E5383B') + zp('M34 80Q2 70 12 34Q18 16 34 14L36 42L56 22Q70 46 58 66Q48 82 34 80Z', '#FF5A4E', 9) + zp('M166 80Q198 70 188 34Q182 16 166 14L164 42L144 22Q130 46 142 66Q152 82 166 80Z', '#FF5A4E', 9) + zp('M42 122Q46 78 100 78Q154 78 158 122Q154 170 100 170Q46 170 42 122Z', '#FF5A4E', 9) + zs('M136 86Q170 110 152 146Q138 170 104 170Q146 140 136 86Z') + yeux(0, [78, 122], 84, 19, 22, { lid: '#C92A2A', sk: '#C92A2A', t: 6, h: 5 }) + zl('M82 136Q100 150 118 136', 8)],
+  lvue: [200, 200, '<g transform="rotate(-32 100 100)">' + zp('M6 82H62V120H6Z', '#8A5520', 9) + zp('M56 74H122V128H56Z', '#D08A3E', 9) + zp('M116 62H178V140H116Z', '#FFC928', 9) + zs('M56 108H122V128H56ZM116 114H178V140H116Z') + ze(180, 101, 14, 40, '#8FD8FF', 9) + zl('M176 84Q172 98 176 110', 6, '#fff') + '</g>' + zl('M92 128L70 188M106 126L130 186', 18) + zl('M92 128L70 188M106 126L130 186', 7, '#8A5520')],
+  filet: [200, 200, zl('M150 62L190 14', 26) + zl('M150 62L190 14', 12, '#D08A3E') + zp('M18 70Q22 188 88 190Q154 188 158 70Z', '#CFEBFF', 9) + zl('M44 84Q50 150 74 186M88 88V188M132 84Q126 150 102 186M24 112Q88 134 152 112M34 146Q88 166 142 146', 7, '#2F7FC0') + '<ellipse cx="88" cy="68" rx="72" ry="25" fill="#8FC9F2" stroke="' + ZO + '" stroke-width="22"/><ellipse cx="88" cy="68" rx="72" ry="25" fill="none" stroke="#FFC928" stroke-width="10"/>'],
+  lampe: [200, 200, '<path d="M64 44Q66 8 100 8Q134 8 136 44" fill="none" stroke="' + ZO + '" stroke-width="20"/><path d="M64 44Q66 8 100 8Q134 8 136 44" fill="none" stroke="#FFC928" stroke-width="7"/>' + zp('M50 66L70 38H130L150 66Z', '#E5383B', 9) + zp('M52 66H148L156 158H44Z', '#FFF2A8', 9) + zn('M100 82Q134 118 122 142Q114 156 100 156Q86 156 78 142Q68 118 100 82Z', '#FF8A1F') + zn('M100 112Q116 130 110 144Q100 154 90 144Q84 130 100 112Z', '#FFE27A') + zl('M74 68L68 156M126 68L132 156', 7) + zp('M36 156H164V184H36Z', '#E5383B', 9)],
   iharp: [90, 97, `<g transform="translate(45 48) rotate(43) scale(.275) translate(-55 -170)">${zl('M55 120V356', 62)}${zl('M55 120V356', 32, '#D08A3E')}${zl('M30 210L80 234M30 256L80 280', 20, '#FFC928')}${zp('M55-16L116 128L55 160L-6 128Z', '#DCE4F2', 18)}</g>`],
   ivent: [100, 95, [15, 7].map((w, i) => zl('M10 38H66Q88 36 86 20Q80 6 66 12M8 56H80Q96 60 90 76Q80 86 70 78M22 74H50Q62 78 56 88', w, i ? '#fff' : ZO)).join('')],
   bateau: [380, 286, bateau], flamme: [1536, 208, J(12, flamme)], gull: [1040, 208, J(4, mouette)], b0: nb(0, '#8C97B2', '#C3CBDC'), b10: nb(10, '#35B25C', '#A6EDB6'), b50: nb(50, '#2E8FEA', '#A9DAFF'), b100: nb(100, '#FF9126', '#FFD9A0'), b200: nb(200, '#9A55E8', '#DDBEFF'), b500: nb(500, '#E5383B', '#FFB7B0'),
@@ -835,7 +843,8 @@ function newGame(opps, run = true) {
   const deck = makeDeck();
   const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...(r.boss ? [100] : [])], fish: {}, harp: r.boss ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
   const num = shuffle(deck.map((_, i) => i + 1)); G = { num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
-  G.players[0].ink = 1; G.inkB = 1; if (run) setRule(G);
+  G.eq = run ? attEq() : ['gull', 'ink']; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? (run ? attLv(k) : 1) : 0;
+  G.inkB = 1; if (run) setRule(G);
   if (run && bonusHarp()) { G.hb = 1; G.players[0].harp++; setTimeout(() => { if (G && G.hb) toast(`Harpon offert\u00a0: tu en as ${ME().harp}\u00a0!`, 'gold'); }, (G.rule ? 4300 : 900) / SPD); }
   
   if (run) loop();
@@ -897,7 +906,7 @@ function draw(center, cls = '') {
   $('#app').innerHTML = `<div class="bar"><button class="ic" data-k="quit" aria-label="Quitter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       ${G.train ? `<span class="info" style="padding-left:14px">${G.first ? 'Découverte' : 'Essai'}</span>` : `<span class="info" aria-label="${plural(G.deck.length, 'caisse')}">${G.deck.length ? `<i class="im i-caisse"></i>${G.deck.length}` : 'Duels'}</span>${rulePill()}`}</div>
     <div class="bots">${G.players.slice(1).map(p => `<div class="bot ${p.boss ? 'boss' : ''} ${G.active === G.players.indexOf(p) ? 'on' : ''} ${vt && G.pan && G.pan[p.id] ? 'bid' : ''} ${(G.vente ? G.lead === p.id : G.active === G.players.indexOf(p)) ? 'lead' : ''} ${vt && G.won === p.id ? 'won' : ''}" id="seat-${p.id}">${vt ? avE(p.av, 46) + panHTML(p, G.players.indexOf(p) - 1) : av(p.av, 46)}<span class="nm">${p.name}</span>
-      <span class="botbills" data-k="sous" data-p="${G.players.indexOf(p)}" id="money-${p.id}" aria-label="${plural(p.bills.length, 'billet')}">${fanHTML(p.bills.length)}</span>
+      <span class="botbills" data-k="sous" data-p="${G.players.indexOf(p)}" id="money-${p.id}" aria-label="${plural(p.bills.length, 'billet')}">${bourse(p, p.bills.length)}</span>
       <div class="minis">${FISH.filter(f => cnt(p, f.k)).map(f => `<button class="mini" data-k="card" data-f="${f.k}" aria-label="${f.n} : ${cnt(p, f.k)}">${fishArt(f.k, true)}<b>${cnt(p, f.k)}</b></button>`).join('') }</div>
       ${p.ink ? INKV + INKT : ''}<span class="st">${G.think === p.id ? '<span class="think"><i></i><i></i><i></i></span>' : ''}</span></div>`).join('')}</div>
     <div class="panel ${cls}" id="panel">${center}</div>
@@ -990,9 +999,10 @@ function floatTxt(target, text, cls = '') {
 function bump(p) { if (p === ME()) freshHand(); const s = seatEl(p); if (s) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } }
 // billets du payeur au receveur : ils quittent la liasse un par un, un fil relie les deux joueurs, chaque liasse se met à jour
 const purse = (p, v) => p === ME() ? (v !== undefined && document.querySelector(`.wg[data-d="${v}"]`)) || $('#seat-me') : document.querySelector(`[id="money-${p.id}"]`) || seatEl(p);
+const bourse = (p, n) => p.vu ? `<span class="vub"><i class="im i-lvue"></i>${fmt(total(p))}</span>` : fanHTML(n);
 function setPurse(p, d) { // liasse d'un adversaire : un billet de plus ou de moins
   if (p === ME()) return; p.vis = (p.vis ?? p.bills.length) + d; const e = document.querySelector(`[id="money-${p.id}"]`); if (!e) return;
-  e.innerHTML = fanHTML(Math.max(0, p.vis)); e.querySelectorAll('.fan,.cntb').forEach(x => x.classList.add(d > 0 ? 'in' : 'out')); if (d > 0) glints(e, 3);
+  e.innerHTML = bourse(p, Math.max(0, p.vis)); if (p.vu) setTimeout(() => { const v = e.isConnected && e.querySelector('.vub'); if (v) v.lastChild.textContent = fmt(total(p)); }, 700); e.querySelectorAll('.fan,.cntb').forEach(x => x.classList.add(d > 0 ? 'in' : 'out')); if (d > 0) glints(e, 3);
 }
 function payTag(p, cls, amt, rt) { // étiquette « paie −240 » ou « reçoit +240 » accrochée au joueur
   const s = seatEl(p); if (!s) return null; const r = s.getBoundingClientRect(), t = document.createElement('div'); s.classList.add(cls === 'neg' ? 'paying' : 'getting');
@@ -1405,20 +1415,50 @@ async function stealNow() {
   setAmb(document.querySelector('.panel.feu') ? 'salle' : 'port'); HURRY = h0; G.hold = null; PICK = prev; rel(); freshSteal(); freshHand();
   if (G.myt && PICK) { const r = PICK; PICK = null; r('refresh'); }
 }
-// ---------- deux attaques, une fois chacune par partie : la mouette vole de l'argent, le poulpe empêche de miser
-const ATT = { gull: { i: 'gull', n: 'Mouette', t: 'Envoie ta mouette', p: 'Elle vole 50 à un adversaire.' }, ink: { i: 'poulpe', n: 'Poulpe', t: 'Envoie ton poulpe', p: 'Son encre empêche de miser pendant une vente.' } };
-const attOk = k => !!G && (!G.train || G.lat) && !G.duel && !G.lock && ME()[k] > 0 && attTo(k).length > 0;
-const attTo = k => G.players.filter(p => p.bot && (k === 'gull' ? total(p) >= 10 : (G.vente || G.deck.length) && !p.ink && !(G.vente && G.seller === p)));
-const attBtns = () => !G || (G.train && !G.lat) ? '' : `<span class="atks" id="atks">${Object.entries(ATT).map(([k, a]) => `<button class="hnow att ${attOk(k) ? '' : 'off'}" data-k="att-${k}" aria-label="${a.n} : ${a.p}"><i class="im i-${a.i}"></i></button>`).join('')}</span>`;
+// ---------- les attaques : on en emporte 2 par partie, on en gagne une après chaque partie, les doubles les font monter de niveau
+const ATT = {
+  gull: { i: 'gull', n: 'Mouette', t: 'Envoie ta mouette', p: 'Elle vole 50 à un adversaire.' },
+  ink: { i: 'poulpe', n: 'Poulpe', t: 'Envoie ton poulpe', p: 'Un adversaire rate une vente.' },
+  crab: { i: 'crabe', n: 'Crabe', t: 'Envoie ton crabe', p: 'Il vole un harpon à un adversaire.' },
+  spy: { i: 'lvue', n: 'Longue-vue', t: 'Qui veux-tu espionner\u00a0?', p: 'Tu vois l’argent d’un adversaire.' },
+  net: { i: 'filet', n: 'Filet', p: 'Il bloque un harpon contre toi.', self: 1 },
+  lamp: { i: 'lampe', n: 'Lanterne', p: 'Elle montre 3 caisses fermées.', self: 1 }
+};
+const ATK = Object.keys(ATT), ATN = [1, 3, 6]; // exemplaires pour les niveaux 1, 2 et 3
+const attAll = () => { let o; try { o = JSON.parse(ls('lc_att')); } catch (e) {} return o && typeof o === 'object' ? { gull: 1, ink: 1, ...o } : { gull: 1, ink: 1 }; };
+const attLv = k => { const n = attAll()[k] || 0; return ATN.filter(x => n >= x).length; };
+const attEq = () => { const l = (ls('lc_eq') || '').split(',').filter(k => ATT[k] && attLv(k)); for (const k of ['gull', 'ink']) if (l.length < 2 && !l.includes(k)) l.push(k); return l.slice(0, 2); };
+const attPut = k => { const l = attEq(); if (!l.includes(k)) ls('lc_eq', [l[1], k].join(',')); };
+const aIco = k => `<i class="ai i-${ATT[k].i}"></i>`, fois = n => n + '\u00a0fois par partie';
+function attGain() { // appelé une fois par partie terminée : une nouvelle pour la première, puis nouvelle ou double
+  const o = attAll(), neuves = ATK.filter(k => !o[k]), doubles = ATK.filter(k => o[k] && o[k] < ATN[2]), n = +ls('lc_attg') || 0; ls('lc_attg', n + 1);
+  const l = neuves.length && (!n || !doubles.length || Math.random() < .6) ? neuves : doubles; if (!l.length) return null;
+  const k = rnd(l), a = attLv(k); o[k] = (o[k] || 0) + 1; ls('lc_att', JSON.stringify(o)); ls('lc_attn', '1'); return { k, neu: !a, up: a && attLv(k) > a, lv: attLv(k), n: o[k] };
+}
+function attSheet() {
+  ls('lc_attn', ''); document.querySelector('.stepc[data-k="atts"] em')?.remove(); const o = attAll(), e = attEq();
+  modal(`<h2>Tes attaques</h2><p class="atp"><b>Choisis-en 2</b> pour jouer.<br>Une gagnée par partie.</p><div class="atg">${ATK.map(k => { const l = attLv(k); return `<button class="atc ${l ? (e.includes(k) ? 'on' : '') : 'no'}" ${l ? `data-k="eq-${k}"` : 'disabled'}><span class="ath">${aIco(k)}<b>${ATT[k].n}</b></span><small>${ATT[k].p}</small><span class="atl">${!l ? 'À gagner' : `${l}\u00a0fois · ` + (l < 3 ? `niv. ${l + 1}\u00a0: ${o[k]}/${ATN[l]}` : 'max')}</span></button>`; }).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
+}
+function attShow(w) { // la récompense de fin de partie
+  const a = ATT[w.k], neu = w.neu && !attEq().includes(w.k);
+  $('#fx').innerHTML = `<div class="fx gfx open awx"><div class="rays r5 on"></div><h1>${w.neu ? 'Nouvelle attaque\u00a0!' : w.up ? `Niveau ${w.lv}\u00a0!` : 'Une de plus\u00a0!'}</h1><div class="aws">${aIco(w.k)}</div><h2>${a.n}</h2><p>${w.up ? `Tu peux l’utiliser <b>${fois(w.lv)}</b>.` : w.neu ? a.p : `Encore <b>${ATN[w.lv] - w.n}</b> pour passer au niveau ${w.lv + 1}.`}</p><div class="gbt"><button class="b bo" id="awok">${neu ? 'Je la prends' : 'Super'}</button>${neu ? '<button class="link" id="awno" style="color:#fff">Plus tard</button>' : ''}</div></div>`;
+  play('rev4', .9); play('got', .7, 1, { delay: .25 }); vib([40, 40, 80]); burst(innerWidth / 2, innerHeight * .4, 36, 1.3);
+  $('#awok').onclick = e => { e.stopPropagation(); play('tap'); $('#fx').innerHTML = ''; if (neu) { attPut(w.k); attSheet(); } }; const no = $('#awno'); if (no) no.onclick = e => { e.stopPropagation(); play('tap'); $('#fx').innerHTML = ''; };
+}
+const attLibre = k => k === 'net' ? !ME().filet : k === 'lamp' ? G.num.some(q => !(G.peek || {})[q]) : attTo(k).length > 0;
+const attOk = k => !!G && (!G.train || G.lat) && !G.duel && !G.lock && ME()[k] > 0 && attLibre(k);
+const attTo = k => G.players.filter(p => p.bot && (k === 'gull' ? total(p) >= 10 : k === 'crab' ? p.harp > 0 : k === 'spy' ? !p.vu : (G.vente || G.deck.length) && !p.ink && !(G.vente && G.seller === p)));
+const attBtns = () => !G || (G.train && !G.lat) ? '' : `<span class="atks" id="atks">${G.eq.map(k => { const a = ATT[k], n = ME()[k]; return `<button class="hnow att ${attOk(k) ? '' : 'off'} ${k === 'net' && ME().filet ? 'mis' : ''}" data-k="att-${k}" aria-label="${a.n} : ${a.p}"><i class="im i-${a.i}"></i>${n > 1 ? `<b>${n}</b>` : ''}</button>`; }).join('')}</span>`;
 const wt = ms => new Promise(r => setTimeout(r, ms / SPD)); // attente qui ne dépend pas de la pause de la partie
 async function attNow(k) {
   if (!G || G.hold || $('#fx').firstChild || $('#modal').firstChild) return;
-  if (!attOk(k)) { if (!ME()[k]) toast('Une fois par partie'); return; }
-  const g = G, me = ME(), a = ATT[k], prev = PICK, h0 = HURRY, tg = attTo(k); let rel; G.hold = new Promise(r => { rel = r; }); PICK = null; HURRY = 1; play('ready', .8); vib(15);
+  if (!attOk(k)) { if (k === 'net' && ME().filet) toast('Ton filet est tendu'); else if (!ME()[k]) toast('Déjà utilisée'); return; }
+  const g = G, me = ME(), a = ATT[k], prev = PICK, h0 = HURRY, tg = a.self ? [] : attTo(k); let rel; G.hold = new Promise(r => { rel = r; }); PICK = null; HURRY = 1; play('ready', .8); vib(15);
+  let c = 'h0'; if (!a.self) {
   $('#fx').innerHTML = `<div class="fx pickh pickj"><i class="im i-${a.i} pji"></i><h1>${a.t}</h1><p>${a.p}</p><div class="prs">${tg.map((p, i) => `<button data-k="h${i}" aria-label="${p.name}">${av(p.av, 84)}<b>${p.name}</b></button>`).join('')}</div><button class="b bi" data-k="back">Retour</button></div>`;
-  let c; do { c = await ask(); if (G !== g) return; } while (c !== 'back' && !/^h\d+$/.test(c));
-  $('#fx').innerHTML = '';
-  if (c !== 'back') { const p = tg[+c.slice(1)]; me[k]--; await (k === 'gull' ? gullTo(p) : inkTo(p)); if (G !== g) return; }
+  do { c = await ask(); if (G !== g) return; } while (c !== 'back' && !/^h\d+$/.test(c));
+  $('#fx').innerHTML = ''; }
+  if (c !== 'back') { const p = tg[+c.slice(1)]; me[k]--; await ({ gull: gullTo, ink: inkTo, crab: crabTo, spy: spyTo, net: netUp, lamp: lampOn })[k](p); if (G !== g) return; }
   HURRY = h0; G.hold = null; PICK = prev; rel(); freshSteal();
   if (G.myt && PICK) { const r = PICK; PICK = null; r('refresh'); }
 }
@@ -1432,6 +1472,23 @@ async function gullTo(p) {
   const e = $('#money-me').getBoundingClientRect(); await go([T(tx, ty, .9), T(innerWidth * .4, (y0 + ty) / 2, 1.05), T(e.left, e.top, .8)], 850); if (G !== g) return w.remove();
   c.remove(); me.bills.push(...got); G.live = null; if (G.snap) G.snap.me = [...me.bills]; const o = $('#money-me'); o.textContent = fmt(total(me)); o.classList.add('tick', 'up2'); glints(o, 8); play('got', .7); vib([30, 30, 60]); floatTxt(o, '+' + v, 'pos');
   im.style.scale = '1 1'; b.animate([T(e.left, e.top, .8), T(innerWidth + 160, e.top - 260, .8)], { duration: 600 / SPD, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => w.remove(), 650 / SPD); await wt(450);
+}
+const icone = (n, z = 74) => `<i class="im i-${n}" style="width:${z}px;height:${z}px"></i>`;
+async function crabTo(p) {
+  const g = G, me = ME(); play('flip', .8); vib(20); await flyEl(icone('crabe'), seatEl(me), seatEl(p), { dur: 620, end: 1 }); if (G !== g) return;
+  play('hit', .7, 1.2); vib([50, 30, 50]); bump(p); p.harp--; floatTxt(seatEl(p).querySelector('.nm') || seatEl(p), 'Aïe\u00a0!', 'neg'); await wt(200); await flyEl(icone('iharp', 60), seatEl(p), $('#hnow') || seatEl(me), { dur: 560, end: .7 }); if (G !== g) return;
+  me.harp++; freshSteal(); play('got', .8); vib([30, 30, 60]); const h = $('#hnow'); if (h) { glints(h, 8); floatTxt(h, '+1', 'pos'); } await wt(350);
+}
+async function spyTo(p) {
+  const g = G; play('flip', .8); vib(20); await flyEl(icone('lvue'), seatEl(ME()), seatEl(p), { dur: 560, end: 1 }); if (G !== g) return;
+  p.vu = 1; setPurse(p, 0); play('got', .8, 1.2); bump(p); const e = document.querySelector(`[id="money-${p.id}"]`); if (e) glints(e, 8); await wt(600);
+}
+async function netUp() { const g = G; play('flip', .8); vib(20); await flyEl(icone('filet', 96), $('#atks') || seatEl(ME()), $('#hand') || seatEl(ME()), { dur: 520, end: 1.3 }); if (G !== g) return; ME().filet = 1; play('card', .9, .8); vib([30, 30, 60]); const h = $('#hand'); if (h) glints(h, 10); await wt(250); toast2('Ton filet est tendu\u00a0!'); }
+const toast2 = t => setTimeout(() => toast(t, 'gold'), 60); // après la fin de la pause
+async function lampOn() {
+  const g = G; g.peek = g.peek || {}; const l = shuffle(g.num.filter(q => !g.peek[q])).slice(0, 3).sort((a, b) => a - b), w = Math.round(Math.min(104, innerWidth * .27)); l.forEach(q => { g.peek[q] = 1; });
+  $('#fx').innerHTML = `<div class="fx gfx awx"><i class="ai i-lampe" style="width:92px;height:92px"></i><h1>Dans ces caisses</h1><div class="pk3">${l.map((q, i) => `<span style="animation-delay:${.15 + i * .2}s"><b>n°\u00a0${q}</b>${hsCard(g.deck[g.num.indexOf(q)], w)}</span>`).join('')}</div><p>Tu les reverras au moment d’ouvrir.</p><button class="b bo" data-k="vu" style="width:min(78vw,320px)">Compris</button></div>`;
+  play('rev3', .8); vib(20); let c; do { c = await ask(); if (G !== g) return; } while (c !== 'vu'); $('#fx').innerHTML = '';
 }
 async function inkTo(p) {
   const g = G, w = document.createElement('div'); w.id = 'gullw'; w.className = 'mine'; w.innerHTML = '<i class="im i-poulpe plp"></i>'; document.body.appendChild(w); const o = w.firstChild;
@@ -1451,18 +1508,19 @@ function inkMe(p) {
 
 async function harpoon(att, def, k) { G.lock = 1; try { return await harpoon1(att, def, k); } finally { if (G) G.lock = 0; freshSteal(); } }
 async function harpoon1(att, def, k) {
-  const me = ME(); att.harp--; let hit, lost = false;
+  const me = ME(); att.harp--; let hit, bloque = 0, lost = false;
   if (att === me || def === me) HURRY = .9;
   if (att === me) { hit = await doThrow(def, k); }
   else if (def === me) {
     G.hitMe = 1; G.hitN = (G.hitN || 0) + 1;
     draw(whoHTML(att, `${att.name} te harponne\u00a0!`) + cardHTML(k, true)); play('alarm', .7); vib([60, 40, 60]); await sleep(900); if (!G) return;
     play('shoot', .8); await flyEl('<i class="im i-iharp" style="width:64px;height:64px"></i>', seatEl(att), $('#pcard'), { dur: 480, end: 1 }); if (!G) return;
-    hit = Math.random() < AIM[F[k].r].b; play(hit ? 'hit' : 'miss'); vib(hit ? [80, 40, 80] : 30); await sleep(250);
+    if (me.filet) { me.filet = 0; bloque = 1; freshSteal(); await flyEl(icone('filet', 110), $('#atks') || seatEl(me), $('#pcard'), { dur: 320, end: 1.2 }); if (!G) return; }
+    hit = !bloque && Math.random() < AIM[F[k].r].b; play(hit ? 'hit' : 'miss'); vib(hit ? [80, 40, 80] : 30); await sleep(250);
   } else { draw(whoHTML(att, `${att.name} harponne ${def.name}\u00a0!`) + cardHTML(k, true)); play('shoot', .6); await sleep(1000); await flyEl('<i class="im i-iharp" style="width:54px;height:54px"></i>', seatEl(att), $('#pcard'), { dur: 520, end: 1 }); hit = Math.random() < AIM[F[k].r].b + .15 * (G.lv || 0); await sleep(250); }
   if (!G) return;
   const head = whoHTML(att, `${att === me ? 'Tu harponnes' : att.name + ' harponne'} ${F[k].n} ${def === me ? 'chez toi' : 'de ' + def.name}`);
-  if (!hit) return say(`${head}${def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo1"`) : ''}<p class="res ${def === me ? 'good' : ''}" style="text-align:center">${def === me ? 'Raté\u00a0! Tu la gardes.' : lost ? 'Elle s’est échappée\u00a0!' : 'Raté\u00a0!'}</p>${center('')}`, att === me || def === me ? 1500 : 1600);
+  if (!hit) return say(`${head}${def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo1"`) : ''}<p class="res ${def === me ? 'good' : ''}" style="text-align:center">${def === me ? bloque ? 'Ton filet l’a bloqué\u00a0!' : 'Raté\u00a0! Tu la gardes.' : lost ? 'Elle s’est échappée\u00a0!' : 'Raté\u00a0!'}</p>${center('')}`, att === me || def === me ? 1500 : 1600);
   draw(`${head}${cardHTML(k, true)}<p class="res ${att === me ? 'good' : def === me ? 'badc' : ''}" style="text-align:center">Touché\u00a0!</p>`); mood(2); await sleep(att === me || def === me ? 650 : 950); if (!G) return;
   await flowCard(k, seatEl(def), seatEl(att)); take(def, k); give(att, k); bump(att); bump(def);
   return say(`${head}${att === me || def === me ? cardHTML(k, true).replace(`i-${k}"`, `i-${k} mo${att === me ? 1 : 3}"`) : ''}${center(`La carte va ${att === me ? 'dans ta main' : 'chez ' + att.name}.`)}`, att === me || def === me ? 1200 : 1500);
@@ -1470,7 +1528,7 @@ async function harpoon1(att, def, k) {
 
 async function myTurn() {
   const me = ME(), g = G;
-  if (!G.train && G.deck.length < 13) await tip('attaques', 'Deux attaques\u00a0!', 'La <b>mouette</b> vole de l’argent. Le <b>poulpe</b> empêche de miser.'); if (G !== g) return;
+  if (!G.train && G.deck.length < 13) await tip('attaques', 'Tes 2 attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
   for (;;) {
     const tr = trades(me), open = G.deck.length; if (!open && !tr.length) return;
     draw(`${whoHTML(me, 'À toi\u00a0!')}
@@ -1885,7 +1943,7 @@ function end() {
   const me = ME(), mySc = score(me), place = rows.findIndex(r => r.p === me), first = place === 0;
   const best = +ls('lc_best2') || 0; const rec = mySc > best; if (rec) ls('lc_best2', mySc);
   const xp0 = XP(), gain = 40 + [120, 70, 40, 20][place] + Math.floor(mySc / 25); ls('lc_xp', xp0 + gain);
-  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), GF = giftEnd();
+  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), GF = giftEnd(), AW = attGain();
   play(first ? 'win' : 'lose'); if (first) { vib([50, 40, 80]); }
   // les étapes s'affichent une par une : familles, somme, multiplicateur, total
   const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu" data-s="5">×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
@@ -1903,7 +1961,8 @@ function end() {
     <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : 'Revanche'}</button>
     <button class="link" data-k="home" style="margin-top:8px">Accueil</button>`;
   if (GF.r) setTimeout(() => { if ($('#xpb')) rareModal(GF.r); }, 2600 / SPD);
-  if (passe) { const RU2 = RUN, t0 = Date.now(), iv = setInterval(() => { if (RU2 !== RUN || !$('.rank')) return clearInterval(iv); if (Date.now() - t0 < (got.length ? 4700 : 3600) / SPD || $('#fx').firstChild || $('#modal').firstChild) return; clearInterval(iv); portUp(); }, 150); }
+  if (AW) { const RU3 = RUN, t1 = Date.now(), iv = setInterval(() => { if (RU3 !== RUN || !$('.rank')) return clearInterval(iv); if (Date.now() - t1 < (got.length ? 4600 : 3000) / SPD || $('#fx').firstChild || $('#modal').firstChild) return; clearInterval(iv); attShow(AW); }, 150); }
+  if (passe) { const RU2 = RUN, t0 = Date.now(), iv = setInterval(() => { if (RU2 !== RUN || !$('.rank')) return clearInterval(iv); if (Date.now() - t0 < (got.length ? 5200 : 3600) / SPD || $('#fx').firstChild || $('#modal').firstChild) return; clearInterval(iv); portUp(); }, 150); }
   setTimeout(() => { const x = $('#xpb'); if (x) x.style.width = lvlPct(xp0 + gain) + '%'; }, 80);
   unfete(); G = null; stage(false); room();
   { const run = RUN, root = $('.rank'), roll = (e, a, b2, ms) => { const t0 = Date.now(), iv = setInterval(() => { const u = Math.min(1, (Date.now() - t0) / ms); e.textContent = fmt(u === 1 ? b2 : Math.round((a + (b2 - a) * u) / 10) * 10); if (u === 1 || !e.isConnected) clearInterval(iv); }, 40); }, w = ms => new Promise(o => setTimeout(o, ms / SPD));

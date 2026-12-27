@@ -1671,7 +1671,11 @@ body.hvac .bots::after{opacity:.75}body.hnoir .bots::after{opacity:1}
 @keyframes poeil{0%,93%,100%{transform:none}96%{transform:scaleY(.12)}}
 @media (prefers-reduced-motion:reduce){#poi g{animation:none!important}}
 /* le tutoriel : rien n'est entouré, chaque élément arrive quand on en a besoin */
-#coach .hole{box-shadow:none!important;animation:none!important}#coach .sh{background:none}
+#coach .sh{background:rgba(6,14,40,.5)}#coach .hole{animation:hpop .4s cubic-bezier(.2,1.7,.4,1) both,chl .8s ease-in-out .4s infinite alternate}@keyframes hpop{from{transform:scale(1.35);opacity:0}}
 body.lec:not(.v-panel) .panel,body.lec:not(.v-bots) .bots,body.lec:not(.v-main) #seat-me,body.lec:not(.v-argent) #seat-me .money,body.lec:not(.v-argent) #seat-me .mico,body.lec:not(.v-vol) #hnow,body.lec:not(.v-gull) [data-k="att-gull"],body.lec:not(.v-ink) [data-k="att-ink"],body.lec:not(.v-bougie) .panel .candle,body.lec .bar .info{visibility:hidden!important}
 body.n-panel .panel,body.n-main #seat-me,body.n-argent #seat-me .money,body.n-vol #hnow,body.n-gull [data-k="att-gull"],body.n-ink [data-k="att-ink"],body.n-bougie .panel .candle{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both!important}body.n-bots .bots{animation:vbots .6s cubic-bezier(.2,1.4,.4,1) both!important}
 @keyframes vpop{from{transform:scale(.2);opacity:0}}@keyframes vbots{from{transform:translateY(60px);opacity:0}}
+
+/* ===== v61 : le souffle, une fois par partie ===== */
+.bblow span{display:flex;flex-direction:column;align-items:center;line-height:1.05}.bblow small{font:900 .82rem/1.1 Nunito,sans-serif;text-shadow:none;margin-top:3px;opacity:.95}
+body.lec:not(.v-souffle) .bblow{visibility:hidden!important}body.n-souffle .bblow{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both!important}

@@ -406,6 +406,7 @@ async function lesson(back = false) {
 async function lessonSale(what) {
   const g = G; if (!g || !g.first) return;
   if (what === 'mine') { await spot('#panel .offer', 'Ta carte est en vente', 'Les autres <b>misent</b> dessus.'); if (G !== g) return; await pop('bougie'); if (G !== g) return; await spot('#candle', 'La bougie', 'Tant qu’elle brûle, <b>on peut miser</b>.'); }
+  else if (what === 'souffle') { if (!$('#panel .bblow')) return; await pop('souffle'); if (G === g && $('#panel .bblow')) await spot('#panel .bblow', 'Souffle\u00a0!', 'Éteins la bougie, tu gagnes tout de suite. <b>Une seule fois par partie\u00a0!</b>', { tap: 1 }); }
   else if (what === 'vac') await spot('#candle', 'Elle tremble\u00a0!', 'Elle va s’éteindre. Le <b>dernier à miser</b> gagne.');
   else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Monte le prix de <b>+10</b> ou <b>+50</b>.', { tap: 1 });
   else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
@@ -1644,9 +1645,9 @@ async function auction1(seller, k, n = 1) {
     wasLead = mineLead;
     const st = mineLead ? 'win' : top[me.id] ? 'lose' : '';
     draw(`${scene(vac ? 'vac' : 'on', clk() - t0)}${bar(lead, best.a, st, mineLead ? 'Tu mènes' : st ? 'Surenchéri\u00a0!' : lead.name)}
-      ${iSell ? `<div class="wait1"><b>${vac ? 'Elle va s’éteindre\u00a0!' : 'Ta carte est en vente'}</b></div>` : mineLead ? (vac && me.puff && pp ? `<button class="b bblow" data-k="blow">${PUFF}<span>Souffler\u00a0!</span></button>` : `<div class="wait1"><b>${vac ? 'Elle va s’éteindre\u00a0!' : ''}</b></div>`) + risk
+      ${iSell ? `<div class="wait1"><b>${vac ? 'Elle va s’éteindre\u00a0!' : 'Ta carte est en vente'}</b></div>` : mineLead ? (vac && me.puff && pp ? `<button class="b bblow" data-k="blow">${PUFF}<span>Souffler\u00a0!<small>1 fois par partie</small></span></button>` : `<div class="wait1"><b>${vac ? 'Elle va s’éteindre\u00a0!' : ''}</b></div>`) + risk
         : `<div class="two2"><button class="b bo" data-k="b10">+10</button><button class="b bo" data-k="b50">+50</button></div>${risk}`}`, 'feu' + V + (mineLead ? ' lead' : '') + (vac ? ' dying' : ''));
-    live(); if (vac && mineLead && !iSell && me.puff && pp && !G.first && !ls('lc_tip3_souffle')) tip('souffle', 'Souffle\u00a0!', 'Éteins la bougie\u00a0: <b>tu gagnes tout de suite</b>. Une fois par partie.');
+    live(); if (vac && mineLead && !iSell && me.puff && pp && !G.first && !ls('lc_tip3_souffle')) tip('souffle', 'Souffle\u00a0!', 'Éteins la bougie\u00a0: tu gagnes tout de suite. <b>Une seule fois par partie\u00a0!</b>');
     else PICK = key => { if (key === 'b10') bid(me, best.a + 10); else if (key === 'b50') bid(me, best.a + 50); else if (key === 'b100') bid(me, best.a + 100); else if (key === 'blow') blow(me); else paint(); };
   };
   bid(opener, openA); if (G.first) lessonSale(iSell ? 'mine' : 'bid');
@@ -1659,7 +1660,7 @@ async function auction1(seller, k, n = 1) {
       if (G.first && !iSell && best.p !== me) off += gap; // la bougie attend la première mise
       const now = clk(), el = now - t0;
       if (done || el >= life) { done = true; clearInterval(iv); PICK = null; return res(); }
-      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first && iSell) setTimeout(lessonSale, 250 / SPD, 'vac'); }
+      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first) { if (iSell) setTimeout(lessonSale, 250 / SPD, 'vac'); else if (best.p === me) setTimeout(lessonSale, 60, 'souffle'); } }
       const ten = el < safe * .55 ? 0 : el < safe ? .22 * (el - safe * .55) / (safe * .45) : Math.min(1, .3 + .7 * (el - safe) / T(7500)); // tension : monte avec le temps, sans trahir la fin
       if (ten > 0 && now - lastBeat > T(1050 - 640 * ten)) { lastBeat = now; beat(ten, vac && !iSell); }
       const lead = best.p;

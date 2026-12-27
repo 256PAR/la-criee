@@ -177,7 +177,10 @@ async function wipe(fn) {
 }
 // st : off, lit, on, vac, smoke
 const CANDLE_MAX = 27000;
-const candleHTML = (st, elapsed = 0) => `<div class="candle ${st === 'smoke' ? 'off smoke' : st}" id="candle" style="--T:${CANDLE_MAX / SPD}ms;--e:${-elapsed}ms"><i class="halo"></i><b class="smk"></b><b class="smk"></b><b class="smk"></b>
+// n : flammes restantes (3, 2, 1) ; d : temps écoulé depuis le dernier palier, pour ne pas rejouer l'animation à chaque offre
+const PIP = c => `<svg class="${c}" viewBox="0 0 60 80"><path d="M31 5Q54 32 53 52Q51 75 30 75Q9 75 7 52Q7 40 17 27Q21 36 25 37Q33 24 31 5Z" fill="#FF8A1F" stroke="${ZO}" stroke-width="7" stroke-linejoin="round"/><path d="M32 36Q44 50 42 59Q40 69 30 69Q19 69 18 58Q19 51 25 47Q31 46 32 36Z" fill="#FFE27A"/></svg>`;
+const pipsHTML = (n, d) => `<span class="pips p${n}" style="--d:${-Math.round(d)}ms" role="img" aria-label="${n} sur 3">${[1, 2, 3].map(i => PIP(i > n ? (i === n + 1 && d < 600 ? 'fin' : 'no') : '')).join('')}</span>`;
+const candleHTML = (st, elapsed = 0, n = 0, d = 9999) => `<div class="candle ${st === 'smoke' ? 'off smoke' : st} ${n ? 's' + n : ''}" id="candle" style="--T:${CANDLE_MAX / SPD}ms;--e:${-elapsed}ms;--d:${-Math.round(d)}ms"><i class="halo"></i><b class="smk"></b><b class="smk"></b><b class="smk"></b>
   <span class="fl"><i class="im i-flamme"></i></span>
   <span class="wax i-cire"></span><span class="dish i-pied"></span></div>`;
 
@@ -424,9 +427,9 @@ async function lesson(back = false) {
 // pauses pendant les deux ventes de la leçon : la bougie s'arrête tant qu'une bulle est affichée
 async function lessonSale(what) {
   const g = G; if (!g || !g.first) return;
-  if (what === 'mine') { await spot('#panel .offer', 'Ta carte est en vente', 'Les autres <b>misent</b> dessus.'); if (G !== g) return; await pop('bougie'); if (G !== g) return; await spot('#candle', 'La bougie', 'Tant qu’elle brûle, <b>on peut miser</b>.'); }
+  if (what === 'mine') { await spot('#panel .offer', 'Ta carte est en vente', 'Les autres <b>misent</b> dessus.'); if (G !== g) return; await pop('bougie'); if (G !== g) return; await spot('#panel .cscene', 'La bougie', 'Elle brûle en <b>3\u00a0étapes</b>. Tant qu’elle brûle, on peut miser.'); }
   else if (what === 'souffle') { if (!$('#panel .bblow')) return; await pop('souffle'); if (G === g && $('#panel .bblow')) await spot('#panel .bblow', 'Souffle\u00a0!', 'Éteins la bougie, tu gagnes tout de suite. <b>Une seule fois par partie\u00a0!</b>', { tap: 1 }); }
-  else if (what === 'vac') await spot('#candle', 'Elle tremble\u00a0!', 'Elle va s’éteindre. Le <b>dernier à miser</b> gagne.');
+  else if (what === 'vac') await spot('#candle', 'Elle tremble\u00a0!', '<b>Dernière flamme.</b> Elle va s’éteindre d’un coup\u00a0: le dernier à miser gagne.');
   else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Monte le prix de <b>+10</b> ou <b>+50</b>.', { tap: 1 });
   else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
   else if (what === 'lead') await spot('#panel .offer', 'Tu mènes\u00a0!', 'Le <b>dernier à miser</b> gagne la carte.');
@@ -1698,7 +1701,8 @@ async function auction1(seller, k, n = 1) {
   maxes[opener.id] = Math.max(openA, Math.min(total(opener), maxes[opener.id])); // celui qui ouvre ne bluffe jamais : la vente aboutit toujours
   maxes[rival.id] = Math.max(maxes[rival.id], Math.min(total(rival), openA + 10 * (1 + Math.floor(Math.random() * 3))));
   G.mx = maxes; if (G.first) { for (const x in maxes) maxes[x] = 0; maxes[opener.id] = iSell ? openA + 70 : openA; maxes[rival.id] = iSell ? openA + 80 : 0; }
-  const scene = (st, el) => `<!----><div class="cscene ${st}"><i class="etal"></i><i class="gav"></i>${fog && !iSell ? `<div class="cardbtn">${fogCard(104, 'pcard')}</div>` : withX2(cardHTML(k, true).replace('id="pcard"', `id="pcard" data-live="${k}"`), n)}${candleHTML(st, el)}</div>`;
+  let off = 0, last = Date.now(), held = false, pal = 3, palT = -1e6; const clk = () => Date.now() - off; // horloge de la vente, qui sait s'arrêter ; pal : flammes restantes
+  const scene = (st, el) => `<!----><div class="cscene ${st}"><i class="etal"></i><i class="gav"></i>${fog && !iSell ? `<div class="cardbtn">${fogCard(104, 'pcard')}</div>` : withX2(cardHTML(k, true).replace('id="pcard"', `id="pcard" data-live="${k}"`), n)}${candleHTML(st, el, pal, clk() - palT)}${pipsHTML(st === 'smoke' ? 0 : pal, clk() - palT)}</div>`;
   let wideT = 0; const live = () => { const e = $('#pcard'); if (e && wideT > performance.now()) e.classList.add('wide'); }; // le prix monte : les yeux s'écarquillent
   const jump = () => { wideT = performance.now() + 900; live(); setTimeout(() => { const e = $('#pcard'); if (e && performance.now() >= wideT - 30) e.classList.remove('wide'); }, 920); };
   const bar = (p, a, c, txt) => `<div class="offer ${c}">${p ? av(p.av, 50) : ''}<span>${txt}</span><b class="num">${fmt(a)}</b></div>`;
@@ -1707,9 +1711,10 @@ async function auction1(seller, k, n = 1) {
   if (!flash) { intro('off', ''); await sleep(300); if (!G) return; }
   intro('lit', flash ? 'Vite\u00a0!' : ''); play('match'); vib(20); await sleep(flash ? 650 : 500); if (!G) return;
 
-  let off = 0, last = Date.now(), held = false; const clk = () => Date.now() - off; // horloge de la vente, qui sait s'arrêter
+  last = Date.now();
   const top = {}, feed = [], t0 = clk();
   const small = f.r <= 2, safe = G.first ? T(iSell ? (G.pas === 'sell' ? 5600 : 4300) : 2600) : T(flash ? (f.r >= 3 ? 2100 : 1500) + Math.random() * 500 : 2700 + Math.random() * 1000), life = safe + (G.first ? T(iSell ? 2600 : 3400) : T(flash ? 900 + Math.random() * (f.r >= 3 ? 1500 : 900) : 1100 + Math.random() * 3000)); // durée tirée au sort, jamais montrée
+  const mi = safe * (.48 + Math.random() * .14); // la première flamme s'éteint vers le milieu
   let best = { a: 0, p: null }, since = t0, done = false, blown = null, vac = false, hot = false, nextBot = t0 + T((900 + Math.random() * 700) * (flash ? .7 : 1)), lastBeat = 0, wasLead = false;
   const bid = (p, a) => {
     if (done || a <= best.a || p === seller) return;
@@ -1742,7 +1747,8 @@ async function auction1(seller, k, n = 1) {
       if (G.first && !iSell && best.p !== me) off += gap; // la bougie attend la première mise
       const now = clk(), el = now - t0;
       if (done || el >= life) { done = true; clearInterval(iv); PICK = null; return res(); }
-      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first) { if (iSell) { if (G.pas === 'sell') setTimeout(lessonSale, 250 / SPD, 'vac'); } else if (best.p === me) setTimeout(lessonSale, 60, 'souffle'); } }
+      if (pal === 3 && el >= mi) { pal = 2; palT = now; play('flick', .55, 1.15); vib(15); const c = $('#candle'); if (c) { c.classList.replace('s3', 's2'); c.style.setProperty('--d', '0ms'); } const q = $('#panel .pips'); if (q) q.outerHTML = pipsHTML(2, 0); }
+      if (!vac && el >= safe) { vac = true; pal = 1; palT = now; play('flick'); vib(30); paint(); if (G.first) { if (iSell) { if (G.pas === 'sell') setTimeout(lessonSale, 250 / SPD, 'vac'); } else if (best.p === me) setTimeout(lessonSale, 60, 'souffle'); } }
       const ten = el < safe * .55 ? 0 : el < safe ? .22 * (el - safe * .55) / (safe * .45) : Math.min(1, .3 + .7 * (el - safe) / T(7500)); // tension : monte avec le temps, sans trahir la fin
       if (ten > 0 && now - lastBeat > T(1050 - 640 * ten)) { lastBeat = now; beat(ten, vac && !iSell); }
       const lead = best.p;

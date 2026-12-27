@@ -1657,3 +1657,21 @@ body.hvac .bots::after{opacity:.75}body.hnoir .bots::after{opacity:1}
 .pmap{max-height:min(34dvh,300px)}.prow{height:56px}.prow.ici{height:62px}.pin em{display:inline-block;font:800 .8rem Nunito,sans-serif;background:#FFC928;color:#15264A;border-radius:8px;padding:1px 9px;margin-top:3px}.prow.fait .pin em{background:#37B768;color:#fff}.pin svg{position:absolute;right:16px;top:50%;margin-top:-14px}
 .pgb{height:auto!important;background:none!important;box-shadow:none!important;overflow:visible!important}.pgb span{display:block}.fin58{display:inline-flex;align-items:center;gap:10px;margin:9px auto 0;padding:5px 14px;border-radius:14px;background:rgba(9,28,84,.92);box-shadow:0 0 0 2.5px #1B1430;color:#fff;font:800 .98rem Nunito,sans-serif}.fin58 b{color:#FFD94A}
 .box .voy{margin-top:2px}@media (max-width:400px){.voy .vb{width:64px;height:64px}.voy .vb .av{width:54px!important;height:54px!important}.voy .vb .cps .im{width:19px!important;height:19px!important}}@media (max-width:350px){#modal .ptip{display:block;font-size:.86rem}.modal .box{gap:10px}.pmap{max-height:29dvh}}.cbub .voy{margin:10px 0 2px}.cbub .voy .vb{width:62px;height:62px}.cbub .voy .vb .cps .im{width:19px!important;height:19px!important}.cbub .voy .vb .av{width:52px!important;height:52px!important}
+
+/* ===== v60 : accueil sans mini-jeux, poissons vivants, tutoriel qui se construit ===== */
+.home .tt{grid-template-columns:repeat(2,1fr)!important}
+#poi{position:absolute;inset:0;container-type:size;pointer-events:none;color:#46568A}body.ingame #poi,body.flat #poi,body.kxon #poi,body.salle #poi{display:none}
+#poi>div{position:absolute;left:50%;top:30%;width:100%;width:max(100cqw,46.1538cqh);translate:-50% -30%}#poi svg{display:block;width:100%;height:auto;overflow:visible}
+.po1 #poi{color:#3F5E8A}.po2 #poi{color:#6B3A66}.po3 #poi{color:#17184A}.po4 #poi{color:#43689A}.po5 #poi{color:#7A5320}
+#poi g.f,#poi g.q,#poi g.o{transform-box:fill-box}#poi g.f{transform-origin:60% 50%;animation:pnage var(--d) ease-in-out var(--r) infinite}#poi g.q{transform-origin:0 50%;animation:pqueue var(--q) ease-in-out var(--r) infinite}#poi g.o{transform-origin:50% 50%;animation:poeil var(--o) linear var(--r) infinite}
+#poi g.f.ton{transform-origin:100% 50%;animation-name:pbaril}
+@keyframes pnage{0%,46%,100%{transform:none}52%{transform:translate(-5px,-7px) rotate(-7deg)}58%{transform:translate(3px,2px) rotate(6deg)}64%{transform:translate(-3px,-4px) rotate(-5deg)}70%{transform:translate(1px,0) rotate(3deg)}76%{transform:none}}
+@keyframes pbaril{0%,40%,100%{transform:none}46%{transform:rotate(9deg)}52%{transform:rotate(-8deg)}58%{transform:rotate(7deg)}64%{transform:rotate(-4deg)}70%{transform:none}}
+@keyframes pqueue{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg) scaleX(.86)}}
+@keyframes poeil{0%,93%,100%{transform:none}96%{transform:scaleY(.12)}}
+@media (prefers-reduced-motion:reduce){#poi g{animation:none!important}}
+/* le tutoriel : rien n'est entouré, chaque élément arrive quand on en a besoin */
+#coach .hole{box-shadow:none!important;animation:none!important}#coach .sh{background:none}
+body.lec:not(.v-panel) .panel,body.lec:not(.v-bots) .bots,body.lec:not(.v-main) #seat-me,body.lec:not(.v-argent) #seat-me .money,body.lec:not(.v-argent) #seat-me .mico,body.lec:not(.v-vol) #hnow,body.lec:not(.v-gull) [data-k="att-gull"],body.lec:not(.v-ink) [data-k="att-ink"],body.lec:not(.v-bougie) .panel .candle,body.lec .bar .info{visibility:hidden!important}
+body.n-panel .panel,body.n-main #seat-me,body.n-argent #seat-me .money,body.n-vol #hnow,body.n-gull [data-k="att-gull"],body.n-ink [data-k="att-ink"],body.n-bougie .panel .candle{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both!important}body.n-bots .bots{animation:vbots .6s cubic-bezier(.2,1.4,.4,1) both!important}
+@keyframes vpop{from{transform:scale(.2);opacity:0}}@keyframes vbots{from{transform:translateY(60px);opacity:0}}

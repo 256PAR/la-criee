@@ -116,7 +116,6 @@ document.addEventListener('click', e => {
   if (k === 'close') return closeModal();
   if (k === 'sound') return soundSheet();
   if (k === 'rec') return record();
-  if (k === 'mini') return miniSheet();
   if (k === 'rules') return rulesSheet();
   if (k === 'tro') return troSheet();
   if (k === 'gifts') return giftSheet();
@@ -298,7 +297,7 @@ function portUp() {
 function emo(p, list, d = 300) { if (!p || !p.bot || !G || Math.random() < .3) return; const g = G; setTimeout(() => { const s = G === g && seatEl(p); if (!s || voling() || document.querySelector('.kx')) return; document.querySelectorAll('.emo').forEach(e => e.remove()); const r = s.getBoundingClientRect(), e = document.createElement('div'); e.className = 'emo'; e.textContent = rnd(list); e.style.left = Math.max(60, Math.min(innerWidth - 60, r.left + r.width / 2)) + 'px'; e.style.top = r.top + r.height * .56 + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 2100); }, d / SPD); }
 const EMO = { win: ['À moi\u00a0!', 'Haha\u00a0!', 'Merci bien', 'Yes\u00a0!'], hurt: ['Hé\u00a0!!', 'Ma carte\u00a0!', 'Oh non…', 'Grrr'], miss: ['Raté\u00a0!', 'Presque…', 'Mince\u00a0!'], pay: ['Aïe, cher', 'Ça pique…', 'Bon…'] };
 function home() {
-  HURRY = 1; unfete();   clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = '';
+  HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = '';
   const best = +ls('lc_best2') || 0, xp = XP(), tro = TRO();
   stage(false); putPort(); const bs = bossNow(), nx = PORTS[PORT() + 1]; if (sceneSnd !== 'port') setAmb('port');
   $('#app').innerHTML = `<div class="home" style="display:contents"><div style="display:flex;align-items:center;justify-content:space-between">
@@ -308,8 +307,8 @@ function home() {
     <div class="hrow"><button class="hero" data-k="look" aria-label="Habiller mon marin"><span class="bd">${layersEy(LOOK())}</span><u>${PEN(16)}</u></button></div>
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}</button>
-    <div class="tt"><button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button><button class="stepc" data-k="mini"><i class="im i-iharp"></i>Mini-jeux</button><button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button></div></div>`;
-  ask().then(k => k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : /^try\d$/.test(k) ? train(+k[3]) : home());
+    <div class="tt"><button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button><button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button></div></div>`;
+  ask().then(k => k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
 // ---------- tutoriel
@@ -363,20 +362,22 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
 }
 const lessonSeen = () => { ls('lc_lecon', '1'); ls('lc_tip3_bougie', '1'); ls('lc_tirs', LTIRS); };
 let LTIRS = '', LBACK = false;
-function lessonOut() { lessonSeen(); clearFx(); document.getElementById('famx')?.remove(); closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; PICK = null; return LBACK ? home() : matchmaking(); }
+function lessonOut() { lecOff(); lessonSeen(); clearFx(); document.getElementById('famx')?.remove(); closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; PICK = null; return LBACK ? home() : matchmaking(); }
 const startPlay = () => !ls('lc_lecon') ? lesson() : matchmaking();
+const pop = async c => { const b = document.body.classList; b.add('v-' + c, 'n-' + c); play('ready', .7, 1.15); vib(15); await wt(520); b.remove('n-' + c); }, lecOff = () => { const b = document.body.classList; [...b].filter(c => c === 'lec' || /^[vn]-/.test(c)).forEach(c => b.remove(c)); }; // un nouvel élément arrive à l'écran
 async function lesson(back = false) {
   LBACK = back; LTIRS = ls('lc_tirs') || ''; clearFx(); closeModal(); $('#fx').innerHTML = ''; const o = []; while (o.length < 3) o.push(makeOpp(o.flatMap(x => [x.name, x.av])));
   newGame(o, false); const g = G, me = ME(), [, A, , C] = g.players, dead = () => G !== g, T = 'cheval'; g.train = g.first = 1; g.lb = 0; HURRY = 1;
   const turn = () => draw(`${whoHTML(me, 'À toi\u00a0!')}<button class="b bo" data-k="draw" style="min-height:84px;font-size:1.85rem">Ouvrir une caisse</button>`);
-  turn(); await sleep(450); if (dead()) return;
-  await spot(null, 'Bienvenue à la criée\u00a0!', 'Apprends en jouant. <b>2\u00a0minutes.</b><small>Tu peux passer si tu connais déjà.</small>', { btn: 'C’est parti\u00a0!' });
-  await spot(`#hand .hslot[data-f="${T}"]`, 'Ton but', 'Réunis <b>3\u00a0poissons pareils</b>.');
-  await spot('#seat-me .mico,#money-me', 'Ton argent', 'Il sert à <b>acheter des poissons</b>.');
-  await spot('.bots', 'Tes adversaires', 'Ils veulent <b>les mêmes poissons</b> que toi.'); if (dead()) return;
-  // 1. ma caisse, puis ma vente
-  { const p = ask(); await spot('[data-k="draw"]', 'À ton tour', '<b>Ouvre une caisse.</b>', { tap: 1 }); await p; } if (dead()) return;
+  document.body.classList.add('lec'); turn(); await sleep(350); if (dead()) return;
+  await spot(null, 'Bienvenue à la criée\u00a0!', 'Apprends en jouant. <b>2\u00a0minutes.</b><small>Tu peux passer si tu connais déjà.</small>', { btn: 'C’est parti\u00a0!' }); if (dead()) return;
+  // 1. une caisse, et rien d'autre à l'écran
+  { const p = ask(); await pop('panel'); if (dead()) return; await spot('[data-k="draw"]', 'À ton tour', '<b>Ouvre une caisse.</b>', { tap: 1 }); await p; } if (dead()) return;
   await reveal(me, T, { num: 7 }); if (dead()) return;
+  draw(`<span class="stamp good">Un Thon\u00a0!</span>${cardHTML(T, true)}`); await sleep(350); if (dead()) return;
+  await pop('main'); if (dead()) return; await spot('#hand', 'Ton but', 'Réunis <b>3\u00a0poissons pareils</b>.'); if (dead()) return;
+  await pop('bots'); if (dead()) return; await spot('.bots', 'Tes adversaires', 'Ils veulent <b>les mêmes poissons</b> que toi.'); if (dead()) return;
+  await pop('argent'); if (dead()) return; await spot('#money-me', 'Ton argent', 'Il sert à <b>acheter des poissons</b>.'); if (dead()) return;
   await auction(me, T); if (dead()) return;
   // 2. la caisse d'un adversaire : je mise
   await sleep(300); if (dead()) return; await botPop(A, T, 3); if (dead()) return; HURRY = 1;
@@ -384,7 +385,7 @@ async function lesson(back = false) {
   // 3. le harpon
   give(C, T); g.active = 3; draw(whoHTML(C, `${C.name} a le dernier`) + cardHTML(T, true)); await sleep(500); if (dead()) return;
   await spot(`#seat-${C.id}`, 'Zut\u00a0!', `Il te manque un Thon. <b>${C.name} l’a pris.</b>`);
-  await spot('#hnow', 'Vole-le\u00a0!', 'Prends ton <b>harpon</b>.', { tap: 1 }); if (dead()) return;
+  await pop('vol'); if (dead()) return; await spot('#hnow', 'Vole-le\u00a0!', 'Prends ton <b>harpon</b>.', { tap: 1 }); if (dead()) return;
   await until(() => $('.pickh .prs button')); await spot('.pickh .prs button', 'Quelle carte\u00a0?', '<b>Touche le Thon.</b>', { tap: 1 }); if (dead()) return;
   await until(() => { const s = $('#sea'), q = s && s._o && s._o(); return q && (q.st !== 'vise' || (q.wait <= 0 && Math.abs(q.x - q.X0) < q.cw * 1.7)); }); // le tir se fige quand la carte approche
   { const q = $('#sea')._o(); if (q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Je tire\u00a0!' }); }
@@ -393,11 +394,10 @@ async function lesson(back = false) {
   await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Famille réunie\u00a0: <b>on ne peut plus te la voler</b>.'); if (dead()) return;
   // 4. la mouette et le poulpe
   g.lat = 1; me.gull = me.ink = 1; g.active = 0; turn(); await sleep(350); if (dead()) return;
-  await spot('[data-k="att-gull"]', 'Ta mouette', 'Elle <b>vole de l’argent</b>. Essaie\u00a0!', { tap: 1 }); if (dead()) return;
+  await pop('gull'); if (dead()) return; await spot('[data-k="att-gull"]', 'Ta mouette', 'Elle <b>vole de l’argent</b>. Essaie\u00a0!', { tap: 1 }); if (dead()) return;
   await until(() => $('.pickj .prs button')); await spot('.pickj .prs', 'À qui\u00a0?', '<b>Choisis un adversaire.</b>', { tap: 1 }); if (dead()) return;
   await until(() => (!me.gull || !$('.pickj')) && !g.hold && !$('#fx').firstChild); if (dead()) return; await sleep(500); if (dead()) return;
-  await spot('[data-k="att-ink"]', 'Ton poulpe', 'Il aveugle un adversaire\u00a0: <b>plus de mise</b> pendant une vente.'); if (dead()) return;
-  await spot('#atks', 'Garde-les bien', '<b>Une seule fois</b> chacun par partie.'); if (dead()) return;
+  await pop('ink'); if (dead()) return; await spot('[data-k="att-ink"]', 'Ton poulpe', 'Il aveugle un adversaire\u00a0: <b>plus de mise</b> pendant une vente.<small>Mouette et poulpe\u00a0: une fois chacun par partie.</small>'); if (dead()) return;
   await spot(null, 'Ton voyage', `Bien classé, tu gagnes des <b>coupes</b>.${voyHTML()}`);
   await spot(null, 'Tu sais jouer\u00a0!', 'Le plus de points gagne.<br><b>2\u00a0familles = points doublés.</b><small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
   lessonOut();
@@ -405,7 +405,8 @@ async function lesson(back = false) {
 // pauses pendant les deux ventes de la leçon : la bougie s'arrête tant qu'une bulle est affichée
 async function lessonSale(what) {
   const g = G; if (!g || !g.first) return;
-  if (what === 'mine') { await spot('#panel .offer', 'Ta carte est en vente', 'Les autres <b>misent</b> dessus.'); await spot('#candle', 'La bougie', 'Quand elle s’éteint, <b>c’est vendu</b>.'); }
+  if (what === 'mine') { await spot('#panel .offer', 'Ta carte est en vente', 'Les autres <b>misent</b> dessus.'); if (G !== g) return; await pop('bougie'); if (G !== g) return; await spot('#candle', 'La bougie', 'Tant qu’elle brûle, <b>on peut miser</b>.'); }
+  else if (what === 'vac') await spot('#candle', 'Elle tremble\u00a0!', 'Elle va s’éteindre. Le <b>dernier à miser</b> gagne.');
   else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Monte le prix de <b>+10</b> ou <b>+50</b>.', { tap: 1 });
   else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
   else if (what === 'lead') await spot('#panel .offer', 'Tu mènes\u00a0!', 'Le <b>dernier à miser</b> gagne la carte.');
@@ -498,15 +499,15 @@ function zBody(t, ct, sk, fem, tt, a, id) { // un seul contour du cou aux mains 
 // ---- barbes et coiffures : [derrière la tête, devant le visage]
 function zHair(v, h) {
   const m = zp('M324 411Q277 394 242 428Q208 453 167 421Q172 482 234 482Q295 483 324 443Q353 483 414 482Q476 482 481 421Q440 453 406 428Q371 394 324 411Z', h) + zs('M324 443Q353 483 414 482Q476 482 481 421Q470 455 412 457Q359 458 324 443Z', .15);
-  const joue = 'M154 372Q148 452 184 490Q202 534 242 528Q274 560 324 558Q374 560 406 528Q446 534 464 490Q500 452 494 372Q470 424 412 420Q366 404 324 416Q282 404 236 420Q178 424 154 372Z', omb = zs('M406 528Q446 534 464 490Q500 452 494 372Q480 402 458 412Q462 486 384 546Z');
-  const natte = (x, s) => `<g transform="translate(${x} 0) scale(${s} 1)">` + zp('M-34 330Q36 330 34 400Q30 440-6 440Q-44 430-34 330Z', h) + zp('M-30 430Q34 420 32 480Q24 520-8 516Q-42 500-30 430Z', h) + zp('M-26 508Q28 500 26 552Q16 588-8 584Q-36 570-26 508Z', h) + zp('M-14 604Q-34 650-4 668Q26 650 10 604Z', h) + zp('M-20 580H16V606H-20Z', '#FFC928', 9) + '</g>';
+  const joue = 'M166 376Q168 440 200 478Q218 512 250 514Q282 540 324 540Q366 540 398 514Q430 512 448 478Q480 440 482 376Q462 422 410 420Q366 404 324 416Q282 404 238 420Q186 422 166 376Z', omb = zs('M398 514Q430 512 448 478Q480 440 482 376Q470 402 450 412Q452 478 372 534Z');
+  const natte = (x, s) => { const P = [[0, 392, 1], [5, 424, 1], [9, 456, .97], [12, 488, .93], [13, 519, .88], [13, 549, .82]]; return `<g transform="translate(${x} 0) scale(${s} 1)">` + zp('M2 604Q-14 644 14 664Q40 644 26 604Z', h, 10) + [...P].reverse().map(([a, y, k]) => zg(a, y, k, zp('M0 -4Q-30 -22-32 6Q-30 34 0 42Q30 34 32 6Q30 -22 0 -4Z', h, 10) + zl('M0 0V24', 6, ZO, 'opacity=".45"'))).join('') + zp('M-3 588H31V608H-3Z', '#FF5D6E', 9) + '</g>'; };
   if (v === 2) return ['', zp(joue, h) + omb];
-  if (v === 3) return ['', zp('M154 372Q144 462 188 516Q216 594 324 624Q432 594 460 516Q504 462 494 372Q470 424 412 420Q366 404 324 416Q282 404 236 420Q178 424 154 372Z', h) + zs('M460 516Q504 462 494 372Q480 402 458 412Q462 520 350 616Q434 588 460 516Z') + zl('M282 552Q296 580 310 592M366 552Q356 574 344 586', 8, ZO, 'opacity=".25"')];
-  if (v === 0) return ['', [[256, 0], [392, 0], [324, 20]].map(([x, d]) => zp(`M${x - 20} ${520 + d}Q${x - 28} ${584 + d} ${x} ${612 + d}Q${x + 28} ${584 + d} ${x + 20} ${520 + d}Z`, h) + zp(`M${x - 21} ${564 + d}H${x + 21}V${584 + d}H${x - 21}Z`, '#FFC928', 9)).join('') + zp(joue, h) + omb];
+  if (v === 3) return ['', zp('M166 376Q166 452 206 498Q238 570 324 600Q410 570 442 498Q482 452 482 376Q462 422 410 420Q366 404 324 416Q282 404 238 420Q186 422 166 376Z', h) + zs('M442 498Q482 452 482 376Q470 402 450 412Q452 506 346 592Q414 566 442 498Z') + zl('M282 552Q296 580 310 592M366 552Q356 574 344 586', 8, ZO, 'opacity=".25"')];
+  if (v === 0) return ['', [[266, 0], [382, 0], [324, 22]].map(([x, d]) => zp(`M${x - 19} ${500 + d}Q${x - 27} ${562 + d} ${x} ${592 + d}Q${x + 27} ${562 + d} ${x + 19} ${500 + d}Z`, h) + zp(`M${x - 20} ${544 + d}H${x + 20}V${563 + d}H${x - 20}Z`, '#FFC928', 9)).join('') + zp(joue, h) + omb];
   if (v === 4) return ['', m];
   if (v === 5) return ['', zp('M324 416Q283 406 252 435Q229 447 212 438Q224 465 271 460Q307 457 324 442Q341 457 377 460Q424 465 436 438Q419 447 396 435Q365 406 324 416Z', h) + zp('M286 500Q324 488 362 500Q366 556 324 576Q282 556 286 500Z', h)];
   if (v === 10) return ['', zp('M158 292Q146 400 176 438Q204 460 224 438Q206 416 202 384Q192 346 198 292Z', h) + zp('M490 292Q502 400 472 438Q444 460 424 438Q442 416 446 384Q456 346 450 292Z', h)];
-  if (v === 1) return [zp('M158 250Q136 380 170 440H478Q512 380 490 250Z', h), natte(132, 1) + natte(516, -1) + zp('M166 276Q160 330 196 352Q214 310 214 270Z', h) + zp('M482 276Q488 330 452 352Q434 310 434 270Z', h)];
+  if (v === 1) return [zp('M158 250Q136 380 170 440H478Q512 380 490 250Z', h), natte(152, 1) + natte(496, -1) + zp('M166 276Q160 330 196 352Q214 310 214 270Z', h) + zp('M482 276Q488 330 452 352Q434 310 434 270Z', h)];
   if (v === 7) return [zp('M150 250Q92 420 138 500Q196 542 324 520Q452 542 510 500Q556 420 498 250Z', h), zp('M168 262Q154 400 176 456Q212 442 216 296Z', h) + zp('M480 262Q494 400 472 456Q436 442 432 296Z', h)];
   if (v === 8) return [[[140, 300], [116, 370], [126, 446], [176, 500], [508, 300], [532, 370], [522, 446], [472, 500]].map(([x, y]) => ze(x, y, 54, 52, h)).join('') + zn('M150 280H498V500H150Z', h), [[176, 300], [472, 300], [160, 356], [488, 356]].map(([x, y]) => ze(x, y, 32, 32, h)).join('')];
   if (v === 9) return [zp('M150 250Q100 420 84 560Q76 650 130 664Q190 660 200 560H448Q458 660 518 664Q572 650 564 560Q548 420 498 250Z', h) + zs('M518 662Q572 650 564 560Q550 420 500 260Q520 460 518 662Z') + zl('M130 520Q122 580 134 624M518 520Q526 580 514 624', 8, ZO, 'opacity=".2"'), zp('M168 262Q146 380 158 470Q206 420 218 290Z', h) + zp('M480 262Q502 380 490 470Q442 420 430 290Z', h)];
@@ -648,7 +649,7 @@ const O = {
 for (let i = 1; i < 16; i++) O['n' + i] = [620, 565, chiffre(String(i), i > 9 ? 232 : 270)];
 // ---- décors
 const pan = (y, h, f, w = 0) => `<rect x="-10" y="${y}" width="1200" height="${h}" fill="${f}" ${w ? `stroke="${ZO}" stroke-width="${w}"` : ''}/>`, bgN = (x, y, s) => zg(x, y, s, nuage(1));
-const mini = (x, y, s, c, r = 0) => zg(x, y, s, zp('M-46 0Q-12-34 28-6L52-24L46 0L52 24L28 6Q-12 34-46 0Z', c, 9) + zn('M-40 4Q-10 28 26 5Q-10 12-40 4Z', '#fff', .75) + ze(-24, -5, 6, 7, '#fff', 0) + ze(-25, -5, 3, 4, ZO, 0), r);
+const mini = (x, y, s, c, r = 0) => '<!--m-->' + zg(x, y, s, zp('M-46 0Q-12-34 28-6L52-24L46 0L52 24L28 6Q-12 34-46 0Z', c, 9) + zn('M-40 4Q-10 28 26 5Q-10 12-40 4Z', '#fff', .75) + ze(-24, -5, 6, 7, '#fff', 0) + ze(-25, -5, 3, 4, ZO, 0), r) + '<!--/m-->';
 const etalP = (x, dir, cs) => `<g transform="translate(${x} 0)">${R(10, 996, 262, 112, 4, '#2E63D0', 9)}${zl('M54 1000V1104M98 1000V1104M142 1000V1104M186 1000V1104M230 1000V1104', 6, ZO, 'opacity=".3"')}${zp('M18 884H264L278 996H4Z', '#FFF3DC', 9)}${zp('M30 892H136L134 984H18Z', '#DFF3FF', 8)}${zp('M146 892H252L264 984H148Z', '#DFF3FF', 8)}${cs.map((c, i) => [0, 1, 2].map(j => mini((i ? 202 : 80) + (j % 2 ? 8 : -4), 908 + j * 28, .84, c, j % 2 ? 4 : -5)).join('')).join('')}${R(-4, 978, 290, 24, 6, '#F0B96E', 9)}${J(7, i => zp(`M${24 + i * 34} 786L${58 + i * 34} 786L${50 + (i + 1) * 42 - 50} 868Q${29 + i * 42} 902 ${8 + i * 42 - 8} 868Z`, i % 2 ? '#fff' : '#E5383B', 9))}</g>`;
 const maison = (x, w, y, c, t, v) => R(x, y, w, 210, 0, c, 9) + zp(`M${x - 14} ${y + 6}L${x + w / 2} ${y - 74}L${x + w + 14} ${y + 6}Z`, t, 9) + [0, 1].map(i => R(x + 16 + i * (w / 2 - 6), y + 42, w / 2 - 28, 44, 3, '#DFF3FF', 7) + zl(`M${x + 16 + i * (w / 2 - 6) + (w / 2 - 28) / 2} ${y + 42}v44`, 5)).join('');
 const PM = [`<defs><linearGradient id="c" x2="0" y2="1"><stop offset="0" stop-color="#3F9BF5"/><stop offset=".7" stop-color="#A8E2FF"/><stop offset="1" stop-color="#E9F9E4"/></linearGradient></defs><rect width="780" height="820" fill="url(#c)"/>` + bgN(-10, 130, .52) + bgN(420, 120, .4) + bgN(560, 220, .62) + bgN(160, 380, .68),
@@ -677,7 +678,7 @@ pose('.candle .dish.i-pied', [190, 87, `<circle cx="164" cy="34" r="17" fill="no
 pose('.brL', [520, 460, brG]); pose('.brR', [520, 460, brD]); pose('.brM', [520, 460, brP]);
 pose('#gvl .gh', [640, 640, marteau]); pose('#gvl .gs', [520, 280, zp('M22 150V196Q80 270 260 272Q440 270 498 196V150Z', '#B8692E', 13) + zp('M22 190Q90 256 260 258Q430 256 498 190V206Q430 272 260 272Q90 272 22 206Z', '#FFC928', 9) + ze(260, 140, 238, 92, '#D08A3E', 13) + ze(260, 118, 160, 58, '#E9AE66', 10)]);
 const doux = (d, c) => d.replaceAll(ZO, c); // le décor a un trait plus clair : les personnages passent devant
-pose('#scene.i-bg', [780, 1690, doux(port, '#46568A')]);
+const sansP = d => d.replace(/<!--m-->.*?<!--\/m-->/gs, ''); pose('#scene.i-bg', [780, 1690, doux(sansP(port), '#46568A')]);
 // ---- les six ports : mêmes morceaux de décor, d'autres couleurs et d'autres repères
 { const sw = (d, m) => Object.entries(m).reduce((a, [x, y]) => a.replaceAll(x, y), d), ciel = (a, b, c) => `<defs><linearGradient id="c" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".7" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="780" height="820" fill="url(#c)"/>`;
   const mer = (c, l, col = '') => (col ? zn('M0 760Q120 690 260 730Q400 670 560 720Q680 690 780 720V840H0Z', col) : '') + pan(790, 240, c) + J(9, i => zl(`M${290 + (i * 97) % 220} ${830 + i * 19}q14-10 28 0t28 0`, 6, l)), [, , bato, phare, planches, etals, tonneau, caisse] = PM;
@@ -708,8 +709,12 @@ pose('#scene.i-bg', [780, 1690, doux(port, '#46568A')]);
     [{ '#2F7F9E': '#4A3F96', '#23647F': '#332A70', '#4A9BB8': '#6A5CC0', '#1E5A86': '#1A1650', '#8ED4FF': '#1B2160', '#2A9BE6': '#1C3A8A', '#8FD8FF': '#6C8BE8', '#7FD08C': '#222B6B', '#2468CE': '#5A35A8', '#5B9BF0': '#8B66DA' }, '#1C1A52'],
     [{ '#2F7F9E': '#8CCBEA', '#23647F': '#64A9CE', '#4A9BB8': '#C2E8F8', '#1E5A86': '#2F78A8', '#8ED4FF': '#D8F6FF', '#2A9BE6': '#3C9ED8', '#7FD08C': '#F4FCFF', '#2468CE': '#2B86C2', '#5B9BF0': '#7CC4EC', '#D08A3E': '#EAF7FF' }, '#335F8C'],
     [{ '#2F7F9E': '#E0A62E', '#23647F': '#B57C14', '#4A9BB8': '#F6CB5C', '#1E5A86': '#8A4A12', '#2468CE': '#B3202F', '#5B9BF0': '#E0525E' }, '#6B3E14']];
-  const mis = {}; DECOR = n => { if (!n || mis[n]) return; mis[n] = 1; const [d, c] = V[n]; pose(`body.po${n} #scene.i-bg,.pth.p${n}`, [780, 1690, doux(d, c)]); const [m, k] = H[n]; pose(`body.po${n} #hall .hb`, [1080, 2340, doux(sw(salle, m), k)]); };
+  const mis = {}; DECOR = n => { if (!n || mis[n]) return; mis[n] = 1; const [d, c] = V[n]; pose(`body.po${n} #scene.i-bg`, [780, 1690, doux(sansP(d), c)]); pose(`.pth.p${n}`, [780, 1690, doux(d, c)]); const [m, k] = H[n]; pose(`body.po${n} #hall .hb`, [1080, 2340, doux(sw(salle, m), k)]); };
   pose('.pth.p0', [780, 1690, doux(port, '#46568A')]);
+  { // les mêmes poissons, mais vivants : ils frétillent, battent de la queue et clignent des yeux
+    let n = 0; const pv = (x, y, s, c, r, b) => { n++; const st = 'stroke="currentColor" stroke-width="9" stroke-linejoin="round"', u = (n * 37) % 100 / 100; return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><g class="f${b ? ' ton' : ''}" style="--d:${(3.4 + u * 4).toFixed(2)}s;--q:${(.5 + u * .5).toFixed(2)}s;--o:${(3 + u * 3).toFixed(2)}s;--r:-${(n * 1.37 % 7).toFixed(2)}s"><g class="q"><path d="M20 0L52-24L46 0L52 24Z" fill="${c}" ${st}/></g><path d="M-46 0Q-12-34 28-6Q34 0 28 6Q-12 34-46 0Z" fill="${c}" ${st}/><path d="M-40 4Q-10 28 26 5Q-10 12-40 4Z" fill="#fff" opacity=".75"/><g class="o"><ellipse cx="-24" cy="-5" rx="6.500" ry="7.500" fill="#fff"/><ellipse cx="-25" cy="-5" rx="3.200" ry="4.200" fill="#1B1430"/></g></g></g>`; };
+    const et = (x0, cs) => cs.map((c, i) => [0, 1, 2].map(j => pv(x0 + (i ? 202 : 80) + (j % 2 ? 8 : -4), 908 + j * 28, .84, c, j % 2 ? 4 : -5)).join('')).join('');
+    const d = document.createElement('div'); d.id = 'poi'; d.innerHTML = `<div><svg viewBox="0 0 780 1690"><clipPath id="pbc"><rect x="-60" y="900" width="300" height="157"/></clipPath>${et(-6, ['#3F8FE8', '#F2553C'])}${et(506, ['#FF9A3C', '#22AE9F'])}<g clip-path="url(#pbc)">${pv(62, 1026, 1, '#F28A24', -74, 1)}${pv(30, 1032, 1, '#3F8FE8', -96, 1)}${pv(104, 1030, 1.05, '#E5484D', -62, 1)}</g></svg></div>`; const sc = document.getElementById('scene'); sc.insertBefore(d, sc.firstChild); }
 }
  pose('#hall .hb', [1080, 2340, doux(salle, '#2C4A78')]); pose('.fx.sea.i-ubg', [720, 1560, doux(fond, '#24407C')]);
 }
@@ -764,51 +769,11 @@ async function lookEdit() {
   }
 }
 // ---------- s'entraîner depuis l'accueil : les vraies mécaniques, sans enjeu
-let trLv = 1;
-async function train(i) {
-  clearFx(); closeModal(); const o = []; while (o.length < 3) o.push(makeOpp(o.flatMap(x => [x.name, x.av])));
-  newGame(o, false); const g = G, me = ME(), p = G.players[1]; G.train = 1; let msg = '';
-  if (i === 0) {
-    draw(center('Une caisse pour essayer')); await pickCrate(3); if (G !== g) return;
-    const k = rnd(['chat', 'mouton', 'mouton', 'ane', 'ane', 'cochon', 'cochon', 'cheval']); await reveal(me, k); if (G !== g) return;
-    msg = `Tu as sorti <b>${F[k].n}</b>. En partie, la carte part ensuite aux enchères.`;
-  } else if (i === 1) {
-    const k = rnd(['cochon', 'cheval']); me.bills.push(100, 200); give(me, k, 2); await auction(p, k); if (G !== g) return;
-    msg = cnt(me, k) > 2 ? `Tu as remporté <b>${F[k].n}</b>\u00a0!` : `<b>${F[k].n}</b> t’a échappé. La dernière offre avant le noir l’emporte.`;
-  } else if (i === 3) {
-    const k = rnd(['cochon', 'cheval']); draw(center('Entraînement au moulinet')); const ok = await doReel(p, k); if (G !== g) return;
-    msg = ok ? `<b>${F[k].n}</b> remonté à bord\u00a0!` : 'Relâche dès que la prise tire, et laisse la ligne redevenir verte avant de repartir.';
-  } else if (i === 4) {
-    draw(center('Entraînement au bras de fer')); const ok = await armGame(p); if (G !== g) return;
-    msg = ok ? `<b>${p.name}</b> a le bras à plat\u00a0!` : 'Tapote régulièrement, avec un ou deux pouces, et ne lâche rien quand il force.';
-  } else if (i === 5) {
-    draw(center('Surveille le ciel…')); await sleep(500); if (G !== g) return; const ok = await gullGame(); if (G !== g) return;
-    msg = ok ? 'Tes billets sont saufs, et tu en gagnes un.' : 'Touche la mouette pendant qu’elle tourne : quand elle plonge, c’est presque trop tard.';
-  } else {
-    const k = FISH.find(f => f.r === trLv).k; give(p, k); draw(center('Entraînement au harpon')); let hit = await doThrow(p, k); if (G !== g) return;
-    if (hit) trLv = trLv % 5 + 1;
-    msg = hit ? `En plein dans <b>${F[k].n}</b>\u00a0! ${trLv > 1 ? `Prochaine carte : <b>${AIM[trLv].n.toLowerCase()}</b>.` : 'Tu as touché les cinq, bravo capitaine\u00a0!'}` : 'Tire juste avant que la carte arrive dans la cible.';
-  }
-  G = null; home();
-  modal(`<h2>Entraînement</h2><p>${msg}</p><button class="b bo" data-k="try${i}">Encore une fois</button><button class="b bi" data-k="close">Accueil</button>`);
-}
 function record() {
   const xp = XP(), best = +ls('lc_best2') || 0, nac = albN();
   modal(`<i class="im i-coupe" style="width:92px;height:96px;margin:0 auto"></i><h2>${best ? fmt(best) + ' points' : 'Pas encore de record'}</h2><p>${best ? 'Ta meilleure partie.' : 'Termine une partie pour l’inscrire ici.'}<br>Niveau <b>${lvlOf(xp)}</b> · Album <b>${nac} sur ${ALL.length}</b></p><button class="b bi" data-k="close">Fermer</button>`);
 }
 // ---------- la vie du port : un poisson saute hors de l'eau de temps en temps
-function fishJump() {
-  const L = $('#liv');
-  if (L && !document.hidden && !document.body.classList.contains('ingame') && !REDUCE()) {
-    const k = rnd(['chat', 'mouton', 'ane', 'cochon', 'cheval']), e = document.createElement('i'), x = 40 + Math.random() * 14, y = innerHeight * (.535 + Math.random() * .02), d = Math.random() < .5 ? -1 : 1, H = 40 + Math.random() * 30;
-    e.className = 'jump im i-' + k + '-s'; e.style.left = x + 'vw'; e.style.top = y + 'px'; L.appendChild(e);
-    e.animate([{ transform: `translate(0,0) rotate(${-40 * d}deg) scale(.7)`, opacity: 0 }, { opacity: 1, offset: .08 }, { transform: `translate(${d * 16}px,${-H}px) rotate(${10 * d}deg) scale(1)`, offset: .5, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: .92 }, { transform: `translate(${d * 32}px,0) rotate(${150 * d}deg) scale(.7)`, opacity: 0 }], { duration: 1250, easing: 'cubic-bezier(.1,.5,.5,1)' }).onfinish = () => e.remove();
-    const drops = (dx, w) => setTimeout(() => { for (let i = 0; i < 8; i++) { const b = document.createElement('i'), a = -.4 - Math.random() * 2.3, r = 20 + Math.random() * 34; b.className = 'drop'; b.style.left = `calc(${x}vw + ${dx + 12}px)`; b.style.top = y + 22 + 'px'; L.appendChild(b); b.animate([{ transform: 'scale(1)', opacity: .95 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.9)`, opacity: .9, offset: .5 }, { transform: `translate(${Math.cos(a) * r * 1.4}px,14px) scale(.4)`, opacity: 0 }], { duration: 620, easing: 'ease-out' }).onfinish = () => b.remove(); } }, w);
-    drops(0, 30); drops(d * 32, 1130);
-  }
-  setTimeout(fishJump, 3500 + Math.random() * 4500);
-}
-setTimeout(fishJump, 3000);
 
 let MM = 0;
 const ELLES = /^(Camille|leaa|Sarah|Ines|Emma|claire|Manon|Charlotte|pauline|chloe|louise|marinette|Ana|Lola|zoe|Nadia)/; // pas de barbe pour ces prénoms
@@ -1143,7 +1108,7 @@ async function loop() {
   }
 }
 
-const calme = () => !!G && !G.train && games() < 2; // les deux premières parties laissent le temps de lire
+const calme = () => !!G && !G.train && games() < 3; // les trois premières parties laissent le temps de lire
 // ---------- une règle spéciale par partie, tirée au sort, annoncée en une phrase
 const RULES = {
   brume: { n: 'Brouillard', t: 'Seul le vendeur voit la carte.' },
@@ -1193,14 +1158,9 @@ const AIM = [0, { n: 'Facile', c: '#3FCB6E', w: 48, t: 75, b: .65 }, { n: 'Moyen
 const HAND = '<svg class="fgr" viewBox="0 0 64 64" width="74" height="74" aria-hidden="true"><g stroke="#101A33" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path fill="#FFD9BD" d="M24 34V12a5 5 0 0 1 10 0v15a4.6 4.6 0 0 1 8.6 1.4 4.4 4.4 0 0 1 7.6 2.6 4 4 0 0 1 6 3.6V44c0 9-6 15-15 15h-4c-6 0-9.600-2.600-12.600-7.400L16 41.500c-1.800-3 .3-5.800 3-5.800 2 0 3.400 1 5 3z"/><path fill="none" d="M34 27v8M42.600 28.500V36M50.200 31v6"/></g></svg>';
 const cue = (t, sub = '') => { const s = $('#sbot'); if (s) s.innerHTML = `<div class="cue">${HAND}<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>`; };
 const calm = (t, c = '') => { const s = $('#sbot'); if (s) s.innerHTML = `<span class="swipe cq ${c}"><b>${t}</b></span>`; };
-const coached = k => !!ls('lc_c_' + k), coachEnd = k => ls('lc_c_' + k, '1');
 const ESSAI = '<span class="essai">Essai · ne compte pas</span>';
 async function doThrow(def, k) {
   return throwGame(def, k, !!(G && G.first));
-}
-async function doReel(def, k) {
-  if (!coached('moulinet')) { await reelGame(def, k, true); if (!G) return false; coachEnd('moulinet'); return reelGame(def, k, false, true); }
-  return reelGame(def, k);
 }
 const seaTop = (def, k, t) => `<div class="seat1">${av(def.av, 40)}<b>${t} ${F[k].n}</b></div>`;
 // ---------- le harpon : un seul toucher. Le bateau en haut, la carte passe dessous, le harpon met un instant à descendre : il faut tirer un peu avant.
@@ -1295,41 +1255,6 @@ const ticker = (el, fn) => { let l = 0; const f = t => { if (!el.isConnected) re
 
 // le moulinet : une grosse prise se débat, on tire quand elle se calme
 const REEL = { 1: { up: .58, pull: 1.5, calm: .3 }, 2: { up: .52, pull: 1.6, calm: .32 }, 3: { up: .46, pull: 1.65, calm: .33 }, 4: { up: .4, pull: 1.72, calm: .34 }, 5: { up: .36, pull: 1.8, calm: .37 } };
-async function reelGame(def, k, coach = false, first = false) {
-  if (!G) return false; setAmb('eau'); const r = F[k].r, C = REEL[r] || REEL[4];
-  $('#fx').innerHTML = `<div class="fx sea i-ubg reel" id="sea">${bubbles(9)}${seaTop(def, k, 'Remonte')}${coach ? `<div style="margin-top:10px">${ESSAI}</div>` : ''}<div class="hz" id="hz"><div class="ropeh" id="rp"></div><div class="prey" id="prey" style="--pw:46px">${hsCard(k, 92)}</div><i class="im canon i-fronde frr"></i>
-    <div class="tens" id="tens"><i></i><u></u></div><div class="sbt" id="sbot"><span class="rl" id="rl">Maintiens\u00a0!</span></div></div></div>`;
-  play('reel'); vib(20);
-  return new Promise(res => {
-    const hz = $('#hz'), prey = $('#prey'), rp = $('#rp'), CY = 168, tn = $('#tens'), bar = tn.firstChild, lb = $('#rl'), sea = $('#sea'), H = hz.clientHeight, W = hz.clientWidth, TOP = H * .1, BOT = H - 330;
-    const T0c = performance.now(); let hold = false, d = coach ? .62 : 1, ten = 0, el = 0, wild = false, sw = coach ? 1.5 : .9 + Math.random() * .5, hs = coach ? 3 : 0, was = '', free = 0, warn = 0, done = false, ph = 0, clk = 0, x = 0, msg = '';
-    const say2 = (t, c = '') => { if (coach && !done) return; if (t + c === msg) return; msg = t + c; lb.className = 'rl ' + c; lb.textContent = t; };
-    sea.onpointerdown = () => { hold = true; }; const off = () => { hold = false; }; sea.onpointerup = sea.onpointercancel = sea.onpointerleave = off; sea.oncontextmenu = e => e.preventDefault();
-    const fin = (ok, slow) => { done = true; hold = false; setAmb('eau');
-      if (ok) { play('got'); vib([40, 30, 80]); plouf(hz, W / 2, H - 190, 24, 150); say2('Remontée\u00a0!', 'ok'); mood(1, '#prey'); prey.animate([{ scale: 1 }, { scale: 1.5 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }); rp.style.opacity = 0; }
-      else { play('rope'); play('miss', .8, 1, { delay: .1 }); vib([90, 40, 60]); say2(slow ? "Elle s’est échappée…" : "La ligne a cassé\u00a0!", "ko"); rp.style.opacity = 0; plouf(hz, W / 2 + x, TOP + (BOT - TOP) * (1 - d) + 60, 20, 90); prey.animate([{ translate: '0 0', opacity: 1 }, { translate: `${W * .7}px -160px`, rotate: '40deg', opacity: 0 }], { duration: 750, easing: 'ease-in', fill: 'forwards' }); }
-      tn.style.opacity = 0; setTimeout(() => { $('#fx').innerHTML = ''; res(ok); }, 1150 / SPD); };
-    ticker(sea, dt => {
-      if (done) return true;
-      if (coach) { // le temps ralentit tant que le doigt ne fait pas le bon geste
-        const want = wild || ten > .6 ? 'off' : 'on'; if (wild && !hold) { free += dt; if (free > .5) sw = Math.min(sw, 0); } else free = 0;
-        if (wild && hold) { dt *= .25; sw = Math.max(sw, .3); } if (!hold && !wild) dt *= .4;
-        const t = want === 'off' ? (hold ? 'Relâche\u00a0!' : 'Bien\u00a0! Attends…') : hold ? 'Garde appuyé…' : ten > .25 ? 'Laisse redescendre…' : 'Garde le doigt appuyé'; if (t !== was) { was = t; lb.className = 'rl ' + (want === 'off' && hold ? 'ko' : ''); lb.innerHTML = (t.endsWith('appuyé') ? HAND : '') + `<br>${t}`; if (t[0] === 'R') { vib(50); play('ready', .8, .8); } } }
-      el += dt; sw -= dt;
-      if (sw <= .28 && !wild && !warn) { warn = 1; prey.classList.add('warn'); }
-      if (sw <= 0) { wild = !wild; warn = 0; prey.classList.toggle('warn', wild); sw = wild ? .65 + Math.random() * .5 : .8 + Math.random() * .8; if (wild) { play('creak', .6, 1.2); vib(30); plouf(hz, W / 2 + x, TOP + (BOT - TOP) * (1 - d) + 60, 6, 60); } }
-      if (hold) { d -= C.up * (wild ? .35 : 1) * dt; ten += (wild ? C.pull : C.calm) * dt; clk -= dt; if (clk <= 0) { clk = .11; play('winch', .16, .9 + ten * .5, { gap: 90 }); if (ten > .7) vib(12); } }
-      else { ten -= .95 * dt; d += (wild ? .1 : .05) * dt; }
-      ten = Math.max(0, coach ? Math.min(.96, ten) : ten); d = Math.min(1, d);
-      const hot = ten > .66; say2(hot ? 'Relâche\u00a0!' : wild ? 'Il tire\u00a0!' : first && el < 1.2 ? 'Cette fois, ça compte' : hold ? 'Continue…' : 'Maintiens\u00a0!', hot ? 'ko' : wild ? 'mid' : '');
-      ph += dt * (wild ? 17 : 4); x = Math.sin(ph) * (wild ? 34 : 14) * (.4 + .6 * d); const y = TOP + (BOT - TOP) * (1 - d), a = Math.sin(ph * 1.3) * (wild ? 15 : 5);
-      prey.style.transform = `translate(${x}px,${y}px) rotate(${a}deg)`; bar.style.height = Math.min(100, ten * 100) + '%'; bar.style.background = ten > .66 ? '#F0405A' : ten > .4 ? '#FFB215' : '#3FCB6E'; tn.classList.toggle('hot', hot);
-      const y0 = y + 116, h = Math.max(0, H - CY - y0), sh = hot ? Math.sin(el * 90) * 2.5 : 0; rp.style.transform = `translate(${x + sh}px,${y0}px) rotate(${Math.atan2(x, h || 1) * 57.3}deg)`; rp.style.height = h + 'px'; rp.style.filter = `hue-rotate(${-34 * Math.min(1, ten)}deg) saturate(${1 + ten * 1.5})`; rp.style.width = 6 - 2.5 * ten + 'px';
-      if (coach && performance.now() - T0c > 15000 / SPD) { fin(true); return true; }
-      if (ten >= 1 || (!coach && el > 16)) { fin(false, ten < 1); return true; } if (d <= 0) { fin(true); return true; }
-    });
-  });
-}
 
 // le bras de fer : tapote plus vite que l'adversaire ; lead = avance de départ (−1 à 1, positif pour moi)
 async function armGame(foe, lead = 0) {
@@ -1497,10 +1422,6 @@ function inkMe(p) {
   d.innerHTML = [[.2, .3], [.52, .22], [.82, .32], [.28, .76], [.72, .74]].map(([x, y], i) => `<i class="im i-encre" style="left:${x * 100}%;top:${y * 100}%;rotate:${i * 71}deg;animation-delay:${i * .05}s"></i>`).join('') + `<b>Frotte\u00a0!</b>`; document.body.appendChild(d); play('hit', .8, .7); vib([80, 40, 80]); emo(p, EMO.win, 300);
   const end = () => { if (d.isConnected) { d.classList.add('bye'); setTimeout(() => d.remove(), 250); } }, rub = e => { for (const i of d.querySelectorAll('i:not(.off)')) { const q = i.getBoundingClientRect(); if (Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) < q.width * .5) { i.classList.add('off'); play('card', .5, 1.2, { gap: 40 }); vib(10); } } if (!d.querySelector('i:not(.off)')) end(); };
   d.onpointerdown = d.onpointermove = rub; setTimeout(end, 3200 / SPD);
-}
-function miniSheet() {
-  const it = [[2, 'i-iharp', 'Harpon'], [3, 'i-canon', 'Moulinet'], [4, 'i-bras', 'Bras de fer'], [5, 'i-gull', 'Mouette'], [0, 'i-caisse', 'Caisse']];
-  modal(`<h2>Mini-jeux</h2><div class="mgr">${it.map(([i, c, n]) => `<button class="stepc" data-k="try${i}"><i class="im ${c}"></i>${n}</button>`).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
 }
 
 async function harpoon(att, def, k) { G.lock = 1; try { return await harpoon1(att, def, k); } finally { if (G) G.lock = 0; freshSteal(); } }
@@ -1687,7 +1608,7 @@ async function auction1(seller, k, n = 1) {
   if (!iSell) await tip('bougie', 'Mise\u00a0!', 'Le <b>dernier</b> à miser avant le noir gagne.');
   // le port avance un billet de 10 à qui n'a plus rien : il y a toujours des acheteurs
   for (const p of G.players) if (p !== seller && total(p) < 10) { p.bills.push(10); if (p === me) toast('Le port t’avance 10', 'gold'); }
-  const T = ms => ms * (flash ? 1.35 : calme() ? 1.6 : 1.17) / SPD; SALEK = fog && !iSell ? null : k;
+  const T = ms => ms * (flash ? 1.35 : calme() ? 2.1 : 1.17) / SPD; SALEK = fog && !iSell ? null : k;
   const bots = shuffle(G.players.filter(p => p.bot && p !== seller && !p.ink)), opener = bots[0], rival = bots[1] || opener;
   const openA = Math.min(total(opener), Math.max(10, Math.round(f.v * .03 / 10) * 10));
   const maxes = Object.fromEntries(G.players.map(p => [p.id, p.bot && p !== seller ? bmax(p) : 0]));
@@ -1705,7 +1626,7 @@ async function auction1(seller, k, n = 1) {
 
   let off = 0, last = Date.now(), held = false; const clk = () => Date.now() - off; // horloge de la vente, qui sait s'arrêter
   const top = {}, feed = [], t0 = clk();
-  const small = f.r <= 2, safe = G.first ? T(iSell ? 2300 : 900) : T(flash ? (f.r >= 3 ? 2100 : 1500) + Math.random() * 500 : 2700 + Math.random() * 1000), life = safe + (G.first ? T(1700) : T(flash ? 900 + Math.random() * (f.r >= 3 ? 1500 : 900) : 1100 + Math.random() * 3000)); // durée tirée au sort, jamais montrée
+  const small = f.r <= 2, safe = G.first ? T(iSell ? 3400 : 2600) : T(flash ? (f.r >= 3 ? 2100 : 1500) + Math.random() * 500 : 2700 + Math.random() * 1000), life = safe + (G.first ? T(iSell ? 2600 : 3400) : T(flash ? 900 + Math.random() * (f.r >= 3 ? 1500 : 900) : 1100 + Math.random() * 3000)); // durée tirée au sort, jamais montrée
   let best = { a: 0, p: null }, since = t0, done = false, blown = null, vac = false, hot = false, nextBot = t0 + T((900 + Math.random() * 700) * (flash ? .7 : 1)), lastBeat = 0, wasLead = false;
   const bid = (p, a) => {
     if (done || a <= best.a || p === seller) return;
@@ -1738,7 +1659,7 @@ async function auction1(seller, k, n = 1) {
       if (G.first && !iSell && best.p !== me) off += gap; // la bougie attend la première mise
       const now = clk(), el = now - t0;
       if (done || el >= life) { done = true; clearInterval(iv); PICK = null; return res(); }
-      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); }
+      if (!vac && el >= safe) { vac = true; play('flick'); vib(30); paint(); if (G.first && iSell) setTimeout(lessonSale, 250 / SPD, 'vac'); }
       const ten = el < safe * .55 ? 0 : el < safe ? .22 * (el - safe * .55) / (safe * .45) : Math.min(1, .3 + .7 * (el - safe) / T(7500)); // tension : monte avec le temps, sans trahir la fin
       if (ten > 0 && now - lastBeat > T(1050 - 640 * ten)) { lastBeat = now; beat(ten, vac && !iSell); }
       const lead = best.p;
@@ -1747,7 +1668,7 @@ async function auction1(seller, k, n = 1) {
       if (G.inkB && !vac && !flash && !iSell && !G.train && !calme() && f.r >= 3 && top[me.id] && !lead.ink && lead !== me && Math.random() < .04) inkMe(lead);
       if (now >= nextBot) {
         nextBot = now + T((vac ? 450 + Math.random() * 950 : 600 + Math.random() * 1300) * (flash ? .7 : 1));
-        if (vac && !hot && Math.random() < .5) { hot = true; const h = rnd(bots); if (!h.ink) maxes[h.id] = Math.max(maxes[h.id], Math.min(total(h), best.a + 10 + Math.floor(Math.random() * 3) * 10)); } // coup de chaud
+        if (vac && !hot && !G.first && Math.random() < .5) { hot = true; const h = rnd(bots); if (!h.ink) maxes[h.id] = Math.max(maxes[h.id], Math.min(total(h), best.a + 10 + Math.floor(Math.random() * 3) * 10)); } // coup de chaud
         const want = bots.filter(p => p !== lead && !p.ink && maxes[p.id] >= best.a + 10);
         if (want.length) { const p = rnd(want), gap = maxes[p.id] - best.a; if (G.tide && !fog && !p.tps && gap >= 20 && maxes[p.id] === total(p) && cnt(p, k) === SET - 1 && Math.random() < .4) { p.tps = 1; toast(`${p.name} fait tapis\u00a0!`, 'gold'); return bid(p, total(p)); } bid(p, best.a + (gap >= 200 && Math.random() < .3 ? 100 : gap >= 80 && Math.random() < .4 ? 50 : 10)); }
       }

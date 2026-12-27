@@ -1571,3 +1571,19 @@ body.hvac .bots::after{opacity:.75}body.hnoir .bots::after{opacity:1}
 .cardbtn{position:relative}
 .x2{position:absolute;right:-14px;bottom:-6px;z-index:7;background:#0C1C54;color:#FFD94A;font:400 1.35rem/1 'Titan One',sans-serif;padding:7px 10px 8px;border-radius:12px;box-shadow:0 0 0 2.5px #fff}
 .hslot .fx2{position:absolute;left:2px;top:2px;z-index:3;background:#0C1C54;color:#FFD94A;font:400 .72rem/1 'Titan One',sans-serif;padding:3px 4px;border-radius:6px;text-decoration:none}
+
+/* ===== v53 : la leçon ===== */
+#coach{position:fixed;inset:0;z-index:60;pointer-events:none;animation:cin .2s ease-out both}@keyframes cin{from{opacity:0}}
+#coach .sh{position:absolute;background:rgba(6,14,40,.74);pointer-events:auto}
+#coach .hole{position:absolute;border-radius:16px;box-shadow:0 0 0 4px #FFD94A,0 0 22px 6px rgba(255,217,74,.65);pointer-events:auto;animation:chl .8s ease-in-out infinite alternate}@keyframes chl{to{box-shadow:0 0 0 7px #FFD94A,0 0 30px 12px rgba(255,217,74,.8)}}
+#coach.tap .hole{pointer-events:none}
+#coach .cbub{position:absolute;left:50%;translate:-50% 0;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:#FFF6E5;border:4px solid #3A1B08;border-radius:20px;box-shadow:inset 0 0 0 3px #F5C542,0 6px 0 #3A1B08,0 16px 26px rgba(0,8,30,.45);padding:18px 18px 18px;text-align:center;pointer-events:auto;animation:popin .25s ease-out both}
+#coach h2{font:400 1.65rem/1.1 'Titan One',sans-serif;color:#5B2C06;margin:0 44px 0 44px;text-shadow:none}
+#coach p{font:900 1.25rem/1.3 Nunito,sans-serif;color:#4A3420;margin:8px 0 0;text-shadow:none}#coach p b{color:#17264C}
+#coach p small{display:block;font:800 .85rem/1.3 Nunito,sans-serif;color:#7A6248;margin-top:8px}
+#coach .cbub .b{margin-top:14px;min-height:54px}
+#coach .cf{position:absolute;left:-6px;top:-26px;width:66px;height:66px;filter:none}
+#coach .chand{position:absolute;pointer-events:none;z-index:2}
+#coach .cskip{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);min-height:44px;padding:0 16px;border-radius:14px;background:#0F2350;color:#fff;font:900 1rem Nunito,sans-serif;box-shadow:0 0 0 2px rgba(255,255,255,.35);pointer-events:auto;z-index:3}
+@media (max-height:600px){#coach h2{font-size:1.4rem}#coach p{font-size:1.1rem}#coach .cbub{padding:14px}#coach .cbub .b{min-height:48px;margin-top:10px}}
+@media (prefers-reduced-motion:reduce){#coach,#coach .hole,#coach .cbub{animation:none}}

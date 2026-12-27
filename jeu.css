@@ -1708,13 +1708,20 @@ body.lec:not(.v-billets) .bot .botbills{visibility:hidden!important}body.n-bille
 .crate .pkf{position:absolute;inset:14% 12% auto;height:62%;z-index:3;display:block;border-radius:9px;background:rgba(255,246,224,.95);box-shadow:0 0 0 2px var(--dk);pointer-events:none}.crate .pkf>*{width:100%!important;height:100%!important}
 @media (max-height:640px){.atg{gap:10px 9px;margin:10px 2px 8px}.atc{padding:5px 4px 6px}.atc .ai{width:34px;height:34px}.atc .ai.i-gull{width:42px;height:34px}.atc small{font-size:.74rem}.aws{width:140px;height:140px}.aws .ai{width:100px;height:100px}}
 
-/* ===== v66 : la bougie brûle en 3 étapes ===== */
-.pips{position:absolute;left:4%;bottom:6px;z-index:4;display:flex;flex-direction:column-reverse;gap:0;padding:calc(var(--cw)*.045) calc(var(--cw)*.045);border-radius:16px;background:#0B1B4A;box-shadow:0 0 0 3px var(--dk),0 0 0 6px #FFC928,0 0 0 8px var(--dk)}
-.pips svg{display:block;width:calc(var(--cw)*.26);height:calc(var(--cw)*.31);overflow:visible}.pips .no{opacity:.2;transform:scale(.78)}
-.pips.p2{background:#7A3A06}.pips.p1{background:#C4213A;animation:pipr .5s ease-in-out infinite alternate}@keyframes pipr{to{transform:scale(1.09)}}
-.pips .fin{animation:pipx .55s ease-out var(--d,0s) both}@keyframes pipx{0%{opacity:1;transform:scale(1)}35%{opacity:1;transform:scale(1.5)}100%{opacity:.2;transform:scale(.78)}}
-.cscene.off .pips{opacity:.45}body.lec:not(.v-bougie) .pips{visibility:hidden!important}body.n-bougie .pips{animation:vpop .55s cubic-bezier(.2,1.7,.4,1) both}
-.vente #app .cscene .candle.s3 .wax{animation:none!important;height:calc(var(--cw)*.54)}
-.vente #app .cscene .candle.s2 .wax{animation:wx2 .55s cubic-bezier(.5,0,.3,1) var(--d,0s) both!important}@keyframes wx2{from{height:calc(var(--cw)*.54)}to{height:calc(var(--cw)*.34)}}
-.vente #app .cscene .candle.s1 .wax{animation:wx1 .55s cubic-bezier(.5,0,.3,1) var(--d,0s) both!important}@keyframes wx1{from{height:calc(var(--cw)*.34)}to{height:calc(var(--cw)*.15)}}
-.vente #app .cscene .candle.s2 .fl{scale:.86;transform-origin:50% 100%}
+/* ===== v67 : la bougie est le timer ; les modes expliqués ===== */
+.tut .candle{--cw:118px}
+#app .candle.seg.seg.seg.seg.seg{height:calc(var(--cw)*1.5)!important;width:calc(var(--cw)*.74)!important;right:2%!important}
+#app .candle.seg.seg.seg.seg.seg .fl{width:calc(var(--cw)*.36)!important;height:calc(var(--cw)*.57)!important;margin-bottom:calc(var(--cw)*-.07)!important;z-index:3}
+#app .candle.seg.seg.seg.seg.seg .wax{width:calc(var(--cw)*.46)!important;height:calc(var(--cw)*(.04 + .87*var(--w)))!important;animation:none!important;transition:height .13s linear;border:4px solid #1B1430!important;border-radius:9px 9px 3px 3px!important;box-sizing:border-box;position:relative;z-index:1;
+ background:linear-gradient(90deg,rgba(255,255,255,.38) 0 24%,transparent 24% 72%,rgba(27,20,48,.17) 72%),linear-gradient(0deg,#F0405A 0 calc(var(--cw)*.3),#1B1430 0 calc(var(--cw)*.3 + 4px),#FF9A26 0 calc(var(--cw)*.59),#1B1430 0 calc(var(--cw)*.59 + 4px),#FFF8EA 0)!important}
+#app .candle.seg.seg.seg.seg.seg .dish{width:calc(var(--cw)*.74)!important;height:calc(var(--cw)*.3)!important;margin:calc(var(--cw)*-.13) 0 0 calc(var(--cw)*.07)!important;z-index:0}
+#app .candle.seg.seg.seg.seg.seg .halo{top:calc(12% + (1 - var(--w))*50%)!important}#app .candle.seg.seg.seg.seg.seg .smk{bottom:calc(var(--cw)*(.3 + .87*var(--w)))}
+#app .candle.seg.seg.seg.seg.seg.pas .wax{animation:wpas .45s ease-out!important}@keyframes wpas{35%{scale:1.22 1.05;filter:brightness(1.5)}}
+#app .candle.seg.seg.seg.seg.seg.vac .wax{animation:wred .42s ease-in-out infinite alternate!important}@keyframes wred{to{scale:1.1 1}}#app .candle.seg.seg.seg.seg.seg.smoke .wax{animation:none!important}
+.info.rl{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.info.rl::after{content:'?';width:20px;height:20px;border-radius:50%;background:#FFC928;color:#17264C;font:900 .9rem/20px Nunito,sans-serif;text-align:center;flex:none}
+.home .tt{grid-template-columns:repeat(4,1fr)!important;gap:7px!important;margin-left:0!important;margin-right:0!important}.home .tt .stepc{font-size:clamp(.66rem,3.35vw,.95rem)!important;padding-left:0!important;padding-right:0!important;min-width:0}
+.mdi{display:grid;place-items:center;flex:none;position:relative}.mdi.p{width:58px;height:58px;border-radius:14px;background:#1F5FD0;box-shadow:0 0 0 3px #17264C}.mdi svg{width:82%;height:82%;overflow:visible}
+.mdl{display:flex;flex-direction:column;gap:12px;margin:14px 3px 12px;text-align:left}.mdl>div{display:flex;gap:12px;align-items:center}.mdl b{display:block;font:400 1.08rem/1.15 'Titan One',sans-serif;color:#17264C}.mdl small{display:block;font:800 .88rem/1.25 Nunito,sans-serif;color:#33456E;margin-top:2px}
+.fx.mdx{gap:14px}.fx.mdx>*{z-index:2}.mdx h1{font-size:clamp(1.8rem,9.5vw,2.6rem)!important;color:#FFD94A!important}.mdk{font:900 .95rem Nunito,sans-serif;color:#fff;background:rgba(8,24,72,.8);padding:5px 14px;border-radius:11px}.mdx .mdt{font:800 1.22rem/1.32 Nunito,sans-serif;color:#fff;text-align:center;margin:0;max-width:310px}.mdx .mdt b,.mdx .tuy b{color:#FFE27A}.mdx .tuy{font:800 1rem/1.3 Nunito,sans-serif;color:#fff;background:rgba(8,24,72,.8);padding:9px 14px;border-radius:13px;text-align:center;margin:0;max-width:300px}
+.mdv{display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px}.mdv .ih{width:58px;height:58px}.mdv .vs{font:400 1.8rem 'Titan One',sans-serif;color:#FFD94A;text-shadow:var(--ts)}.modal .mdv{padding:10px 0;min-height:0}.modal .mdv .vs{flex:none;width:auto;margin:0;display:inline}
+@media (max-height:640px){.mdl{gap:8px;margin:8px 2px 8px}.mdi.p{width:50px;height:50px}.mdl small{font-size:.82rem}}

@@ -125,7 +125,7 @@ document.addEventListener('click', e => {
   if (k === 'hnow') return void stealNow();
   if (/^att-/.test(k)) return void attNow(k.slice(4));
   if (k === 'pts') return ptsSheet();
-  if (/^ile-/.test(k)) { play('tap'); if (+k.slice(4) !== ILE()) { ls('lc_ile', k.slice(4)); ls('lc_next', ''); } return home(); }
+  if (/^ile-/.test(k)) { play('tap'); ls('lc_iret', ''); if (+k.slice(4) !== ILE()) { ls('lc_ile', k.slice(4)); ls('lc_next', ''); } return home(); }
   if (/^buy-/.test(k)) { play('tap'); return attBuy(k.slice(4)); }
   if (/^pay-/.test(k)) return attPay(k.slice(4));
   if (k === 'racc') return accBuy();
@@ -286,11 +286,17 @@ const perle = n => `<span class="pl1"><i class="im i-perle"></i>${n === undefine
 const ILE = () => { const v = ls('lc_ile'), p = PORT(); return v === null || v === undefined || v === '' ? p : Math.max(0, Math.min(p, +v || 0)); }; // l'île choisie, parmi celles qui sont ouvertes
 const modeN = i => ILM[i] === '*' ? 'Tout peut arriver' : ILM[i] ? RULES[ILM[i]].n : 'Partie normale', modeT = i => ({ '': 'Pour s’échauffer.', lots: 'Parfois 2 cartes d’un coup.', mer: '1 harpon de plus pour tous.', brume: 'Tu mises sans voir la carte.', fete: 'Une famille vaut double.', '*': 'Un mode au hasard.' })[ILM[i]];
 const minuit = () => { const a = new Date(), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1), m = Math.ceil((b - a) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}\u00a0h ${String(m % 60).padStart(2, '0')}` : `${m}\u00a0min`; };
+const ileBas = () => { let j = -1; MISE.forEach((m, i) => { if (i <= ILE() && m <= PER()) j = i; }); return j; }; // la plus grande île qu'on peut encore payer
+const ileRet = () => { const r = ls('lc_iret'); if (r && PER() >= MISE[+r]) { ls('lc_ile', r); ls('lc_iret', ''); ls('lc_next', ''); } }; // les perles sont revenues : on retourne sur son île
+function tropCher() {
+  home(); const x = ILE(), j = ileBas(), d = dayReady(); play('miss', .5);
+  modal(`<h2>Mise trop chère</h2><p>${PORTS[x][0]}\u00a0: <b>${fmt(MISE[x])}\u00a0perles</b>.<br>Tu en as <b>${fmt(PER())}</b>.</p>${d ? `<button class="b bo col" data-k="day">Caisse du jour<span class="nvo">+${perle(PJOUR)}</span></button>` : ''}<button class="b ${d ? 'bi' : 'bo'} col" data-k="bas">Jouer\u00a0: ${PORTS[j][0]}<span class="nvo">mise ${perle(MISE[j])}</span></button><button class="link" data-k="close">Plus tard</button>`);
+}
 function demain() { // plus de quoi miser
   home(); const d = dayReady(); play('miss', .5);
   modal(`<h2>Plus de perles\u00a0!</h2><i class="im i-perle dem"></i><p>${d ? `Ouvre ta caisse du jour\u00a0: <b>${PJOUR} perles</b> t’attendent.` : `Reviens <b>demain</b>\u00a0: ${PJOUR} perles t’attendront.<br>Plus que <b>${minuit()}</b>.`}</p>${d ? '<button class="b bo" data-k="day">Ouvrir ma caisse</button>' : ''}<button class="b bi" data-k="close">${d ? 'Plus tard' : 'À demain\u00a0!'}</button>`);
 }
-const bossNow = () => { const p = PORT(); return p < PATRONS.length && ILE() === p && CP() >= NC && (ls('lc_niv') === '4' || games() > 2) ? { id: 'patron', name: PATRONS[p][0], av: PATRONS[p][1], style: 'maline', lv: 9, boss: 1 } : null; };
+const bossNow = () => { const p = PORT(); return p < PATRONS.length && ILE() === p && CP() >= NC && (ls('lc_niv') === '4' || games() > 1) ? { id: 'patron', name: PATRONS[p][0], av: PATRONS[p][1], style: 'maline', lv: 9, boss: 1 } : null; };
 const putPort = () => { const p = ILE(), c = document.body.classList; DECOR(p); if (!c.contains('po' + p)) { for (let i = 0; i < 6; i++) c.toggle('po' + i, i === p); } };
 const TODAY = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }, dayReady = () => ls('lc_day') !== TODAY();
 const vedHTML = i => `<span class="pved">${VED[i].map(k => fishArt(k, true)).join('')}</span>`;
@@ -307,7 +313,7 @@ function troEnd(place, boss) { // appelé une fois par partie
   const t = TRO(), w = place === 0 ? (+ls('lc_win') || 0) + 1 : 0; let d = [30, 10, -8, -16][place] + (w > 1 ? Math.min(15, 5 * (w - 1)) : 0); if (boss) d = Math.max(0, d); const n = Math.max(0, t + d); ls('lc_win', w); ls('lc_tro', n);
   const c = CP(), k = boss || PORT() >= PATRONS.length || ILE() < PORT() ? c : Math.min(NC, c + [2, 1, 0, 0][place]); ls('lc_cp', k); return { d: n - t, n, w, c: k - c, boss: !!boss };
 }
-const sayBoss = () => { const p = PORT(); play('horn', .8, .9); vib([40, 40, 80]); return say(`<div class="tidebig">${PATRONS[p][0]}</div><div class="bossav">${av(PATRONS[p][1], 104)}</div>${center(`Le patron du port. <b>Finis devant ${PATRONS[p][0] === 'Rosa' || PATRONS[p][0] === 'Luna' ? 'elle' : 'lui'}\u00a0!</b>`)}`.replace('Le patron', /Rosa|Luna/.test(PATRONS[p][0]) ? 'La patronne' : 'Le patron'), 3400); };
+const sayBoss = () => { const p = PORT(); play('horn', .8, .9); vib([40, 40, 80]); return say(`<div class="tidebig">${PATRONS[p][0]}</div><div class="bossav">${av(PATRONS[p][1], 104)}</div>${center(`Le patron de l’île. <b>Finis devant ${PATRONS[p][0] === 'Rosa' || PATRONS[p][0] === 'Luna' ? 'elle' : 'lui'}\u00a0!</b>`)}`.replace('Le patron', /Rosa|Luna/.test(PATRONS[p][0]) ? 'La patronne' : 'Le patron'), 3400); };
 // le patron est battu : on découvre le nouveau port et un accessoire
 function portUp() {
   const n = PORT() + 1; ls('lc_port', n); ls('lc_cp', 0); ls('lc_ile', n); ls('lc_next', ''); perAdd(2 * MISE[n]); DECOR(n);
@@ -331,11 +337,11 @@ async function homeTour() {
   await pas(6, '.home [data-k="play"]', 'À toi de jouer\u00a0!', `Ta mise est écrite ici\u00a0: <b>${fmt(MISE[ILE()])}\u00a0perles</b>.`, { btn: 'Compris' });
 }
 function home() {
-  HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = '';
+  HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = ''; ileRet();
   const best = +ls('lc_best2') || 0, xp = XP(), tro = TRO();
   stage(false); putPort(); const bs = bossNow(), nx = PORTS[PORT() + 1]; if (sceneSnd !== 'port') setAmb('port');
   $('#app').innerHTML = `<div class="home" style="display:contents"><div style="display:flex;align-items:center;justify-content:space-between">
-      <span class="hd1 ${NIV() < 4 ? 'cache' : ''}"><button class="tch ${bs ? 'pret' : ''}" data-k="tro" aria-label="${CP()} coupes sur ${NC}, ton voyage">${nx ? cups(CP()) : '<i class="im i-coupe"></i>'}</button><button class="tch per" data-k="gifts" aria-label="${PER()} perles"><i class="im i-perle"></i>${fmt(PER())}</button></span>
+      <span class="hd1 ${NIV() < 4 ? 'cache' : ''}"><button class="tch ${bs ? 'pret' : ''}" data-k="tro" aria-label="${CP()} coupes sur ${NC}, voir les îles">${nx ? cups(CP()) : '<i class="im i-coupe"></i>'}</button><button class="tch per" data-k="gifts" aria-label="${PER()} perles"><i class="im i-perle"></i>${fmt(PER())}</button></span>
       <span class="hd2"><button class="ic" data-k="rules" aria-label="Règles">?</button><button class="ic" data-k="sound" aria-label="Régler les sons">${sndIcon()}</button></span></div>
     <button class="logo" data-k="logo" aria-label="La Criée">${ART.logo}</button>
     <div class="hrow"><button class="hero" data-k="look" aria-label="Habiller mon marin"><span class="bd">${layersEy(LOOK())}</span><u>${PEN(16)}</u></button></div>
@@ -343,7 +349,7 @@ function home() {
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}${NIV() > 3 ? `<span class="nvo">${PORTS[ILE()][0]} · mise ${perle(MISE[ILE()])}</span>` : ''}</button>
     ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im i-poulpe"></i>Attaques${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}<button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button>${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
   setTimeout(homeTour, 650);
-  ask().then(k => k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
+  ask().then(k => k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
 // ---------- tutoriel
@@ -762,7 +768,7 @@ function giftSheet(msg = '') {
   const n = games(), day = dayReady(), a = n % HARP_N, b = n % RARE_N, own = rares(), all = own.length === RARE.length, hb = bonusHarp(), bar = (v, m) => `<span class="gbar"><i style="width:${v / m * 100}%"></i><b>${v}/${m}</b></span>`, nx = RARE.find(r => !own.includes(r[0]));
   modal(`<h2>Cadeaux</h2><div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div><div class="gl2"><button class="grow ${day ? 'on' : ''}" ${day ? 'data-k="day"' : 'disabled'}><i class="im i-caisse"></i><span><b>Caisse du jour</b><small>${day ? `${PJOUR} perles et une surprise\u00a0!` : `Reviens dans ${minuit()}`}</small></span></button>
     <div class="grow"><i class="im i-iharp"></i><span><b>${hb ? 'Harpon offert\u00a0: prêt\u00a0!' : 'Harpon offert'}</b>${bar(a, HARP_N)}</span></div>
-    ${all ? '' : `<button class="grow" data-k="racc"><span class="gth gto">${objHTML(nx)}</span><span><b>Accessoire surprise</b><small>${perle(300)}</small></span></button>`}</div>
+    ${all ? '' : `<button class="grow" data-k="racc"><span class="gth gto" style="display:grid;place-items:center;font:400 2.1rem 'Titan One',sans-serif;color:#7A4A1E">?</span><span><b>Accessoire surprise</b><small>${perle(300)}</small></span></button>`}</div>
     <div class="grr gr8">${RARE.map(r => `<span class="${own.includes(r[0]) ? '' : 'no'}" title="${r[1]}">${objHTML(r)}</span>`).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
 }
 // caisse du jour : trois coups, elle éclate, un accessoire ou un harpon en sort
@@ -821,7 +827,7 @@ function makeOpp(taken) {
   return { id: name, name, av: loupLook(taken, ELLES.test(name)), style: rnd(STYLES), lv };
 }
 async function matchmaking(keep = []) {
-  if (games() && PER() < MISE[ILE()]) { const j = MISE.findLastIndex((m, i) => i <= ILE() && m <= PER()); if (j < 0) return demain(); ls('lc_ile', j); ls('lc_next', ''); setTimeout(() => toast(`Retour\u00a0: ${PORTS[j][0]}`), 300); }
+  ileRet(); if (games() && PER() < MISE[ILE()]) return ileBas() < 0 ? demain() : tropCher();
   putPort(); stage(false); room(); const token = ++MM; closeModal(); $('#fx').innerHTML = ''; const seats = [...keep], a = alb();
   { const b = bossNow(), i = seats.findIndex(s => s.boss); if (i >= 0) seats.splice(i, 1); if (b) seats.splice(0, seats.length > 2 ? 1 : 0, b); keep = seats.slice(0, i >= 0 || !b ? seats.length : 0); if (b && i < 0) seats.splice(1); }
   while (seats.length < 3) seats.push(makeOpp([...seats.map(s => s.name), ...seats.map(s => s.av)]));
@@ -1076,9 +1082,9 @@ async function flowCard(k, from, to, n = 1) {
   await Promise.all(Array.from({ length: n }, (_, i) => flyEl(hsCard(k, 70), from, to, { delay: i * 120, dur: 700, end: .5 })));
 }
 async function tide() {
-  G.tide = 1; G.players.forEach(p => { p.harp = Math.min(4, p.harp + 1); });
+  G.tide = 1; G.players.forEach(p => { p.harp = Math.max(p.harp, Math.min(4, p.harp + 1)); });
   play('rev4', .8); vib([30, 30, 60]);
-  if (!ls('lc_tip3_maree')) return tip('maree', 'Marée finale\u00a0!', 'Dernières caisses. <b>Tu gagnes un harpon.</b>');
+  if (!ls('lc_tip3_maree')) return tip('maree', 'Marée finale\u00a0!', 'Dernières caisses. <b>Un harpon de plus pour tous.</b>');
   await say(`<div class="tidebig">Marée finale\u00a0!</div>${center(`<b>${G.deck.length} caisses</b> à toute vitesse\u00a0!`)}`, 1700);
 }
 // ---------- duels de fin : toutes les familles doivent être réunies, le gagnant prend toutes les cartes de l'autre
@@ -1094,7 +1100,7 @@ function famFx(k) {
 }
 // ---------- la table se remplit
 async function lobby(seats, token, kept) {
-  const me = { av: LOOK(), name: NAME(), lv: PORT() }, row = (p, i) => p ? `<div class="ls in ${i ? '' : 'me'} ${p.boss ? 'boss' : ''}">${av(p.av, 54)}<span><b>${p.name}</b><small>${p.boss ? (/Rosa|Luna/.test(p.name) ? 'Patronne' : 'Patron') + ' du port' : ''}</small></span><em>Prêt</em></div>` : `<div class="ls"><span class="lq"><i></i><i></i><i></i></span><span><b>Place libre</b></span></div>`;
+  const me = { av: LOOK(), name: NAME(), lv: PORT() }, row = (p, i) => p ? `<div class="ls in ${i ? '' : 'me'} ${p.boss ? 'boss' : ''}">${av(p.av, 54)}<span><b>${p.name}</b><small>${p.boss ? (/Rosa|Luna/.test(p.name) ? 'Patronne' : 'Patron') + ' de l’île' : ''}</small></span><em>Prêt</em></div>` : `<div class="ls"><span class="lq"><i></i><i></i><i></i></span><span><b>Place libre</b></span></div>`;
   const got = [0, 1, 2].map(i => i < kept ? seats[i] : null), a = PORT(); seats.forEach(s => { s.port = Math.max(0, Math.min(PORTS.length - 1, a + Math.floor(Math.random() * 3) - 1)); });
   $('#app').innerHTML = `<div class="lob"><h1 id="lbt">La table se remplit…</h1><div class="lbl">${row(me, 0)}${got.map((p, i) => `<div id="ls${i}">${row(p, i + 1)}</div>`).join('')}</div><div class="lbn"><b id="lbn">${1 + kept}</b>/4 à table</div></div>`;
   for (let i = kept; i < 3; i++) { await sleep(420 + Math.random() * 900); if (token !== MM) return false; got[i] = seats[i]; const e = $('#ls' + i); if (!e) return false; e.innerHTML = row(seats[i], i + 1); $('#lbn').textContent = 2 + i; play('bid2', .7, .9 + i * .12); vib(12); }
@@ -1159,7 +1165,7 @@ async function sayNeuf() { // une nouveauté, un écran, une phrase
 // points du moment : seulement les familles réunies
 const ptsOf = p => { const l = sets(p); return sum(l.map(f => f.v)) * l.length; }, rgs = () => G.players.map(p => [p, ptsOf(p)]).sort((a, b) => b[1] - a[1]);
 const ptsBtn = () => { const l = rgs(), m = ptsOf(ME()), r = l.filter(x => x[1] > m).length; return `<button class="info pts" id="pts" data-k="pts" aria-label="Tes points, voir qui gagne"><span><b>${fmt(m)}</b> <small>pts</small></span>${l[0][1] ? `<u>${r ? r + 1 + 'e' : '1er'}</u>` : ''}</button>`; };
-const ptsSheet = () => { if (!G || G.first) return; modal(`<h2>Qui gagne\u00a0?</h2><div class="clt">${rgs().map(([p, v], i) => `<div class="${p === ME() ? 'moi' : ''}"><span>${i + 1}</span>${av(p.av, 38)}<span>${nm(p)}</span><b>${fmt(v)}</b></div>`).join('')}</div><p><b>3 poissons pareils</b> = des points.<br><b>2 familles</b> = points doublés.</p><button class="b bi" data-k="close">Fermer</button>`); };
+const ptsSheet = () => { if (!G || G.first) return; modal(`<h2>Qui gagne\u00a0?</h2><div class="clt">${rgs().map(([p, v], i) => `<div class="${p === ME() ? 'moi' : ''}"><span>${i + 1}</span>${av(p.av, 38)}<span>${nm(p)}</span><b>${fmt(v)}</b></div>`).join('')}</div><p><b>3 poissons pareils</b> = des points.<br><b>2 familles</b> = points ×2, <b>3</b> = ×3…</p><button class="b bi" data-k="close">Fermer</button>`); };
 // premières parties : pas de duels, celui qui en a le plus prend le reste
 // la première vraie partie : une attaque nouvelle par tour, on la voit arriver et on l'essaie pour de vrai
 async function guide() {
@@ -1534,12 +1540,12 @@ function accBuy() { // un accessoire au hasard
 }
 const attLibre = k => k === 'net' ? !ME().filet : k === 'lamp' ? G.num.some(q => !(G.peek || {})[q]) : attTo(k).length > 0;
 const attOk = k => !!G && (!G.train || G.lat) && !G.duel && !G.lock && ME()[k] > 0 && attLibre(k);
-const attTo = k => G.players.filter(p => p.bot && (k === 'gull' ? total(p) >= 10 : k === 'crab' ? p.harp > 0 : k === 'spy' ? !p.vu : (G.vente || G.deck.length) && !p.ink && !(G.vente && G.seller === p)));
+const attTo = k => G.players.filter(p => p.bot && (k === 'gull' ? total(p) >= 10 : k === 'crab' ? p.harp > 0 : k === 'spy' ? !p.vu : (G.vente || (G.deck.length && !G.players.some(q => q.bot && q.ink))) && !p.ink && !(G.vente && G.seller === p)));
 const attBtns = () => !G || (G.train && !G.lat) || nv() < 3 ? '' : `<span class="atks" id="atks">${G.eq.map(k => { const a = ATT[k], n = ME()[k]; return `<button class="hnow att ${attOk(k) ? '' : 'off'} ${k === 'net' && ME().filet ? 'mis' : ''}" data-k="att-${k}" aria-label="${a.n} : ${a.p}"><i class="im i-${a.i}"></i>${n > 1 ? `<b>${n}</b>` : ''}</button>`; }).join('')}</span>`;
 const wt = ms => new Promise(r => setTimeout(r, ms / SPD)); // attente qui ne dépend pas de la pause de la partie
 async function attNow(k) {
   if (!G || G.hold || $('#fx').firstChild || $('#modal').firstChild) return;
-  if (!attOk(k)) { if (k === 'net' && ME().filet) toast('Ton filet est tendu'); else if (!ME()[k]) toast('Déjà utilisée'); return; }
+  if (!attOk(k)) { if (k === 'net' && ME().filet) toast('Ton filet est tendu'); else if (!ME()[k]) toast('Déjà utilisée'); else if (k === 'ink' && G.players.some(p => p.bot && p.ink)) toast('Un seul aveuglé à la fois'); return; }
   const g = G, me = ME(), a = ATT[k], prev = PICK, h0 = HURRY, tg = a.self ? [] : attTo(k); let rel; G.hold = new Promise(r => { rel = r; }); PICK = null; HURRY = 1; play('ready', .8); vib(15);
   let c = 'h0'; if (!a.self) {
   $('#fx').innerHTML = `<div class="fx pickh pickj"><i class="im i-${a.i} pji"></i><h1>${a.t}</h1><p>${a.p}</p><div class="prs">${tg.map((p, i) => `<button data-k="h${i}" aria-label="${p.name}">${av(p.av, 84)}<b>${p.name}</b></button>`).join('')}</div><button class="b bi" data-k="back">Retour</button></div>`;
@@ -1783,6 +1789,7 @@ async function auction1(seller, k, n = 1) {
   // le port avance un billet de 10 à qui n'a plus rien : il y a toujours des acheteurs
   for (const p of G.players) if (p !== seller && total(p) < 10) { p.bills.push(10); if (p === me) toast('Le port t’avance 10', 'gold'); }
   const T = ms => ms * (flash ? 1.35 : calme() ? 1.7 : 1.17) / SPD; SALEK = fog && !iSell ? null : k;
+  if (!G.players.some(p => p.bot && p !== seller && !p.ink)) G.players.forEach(p => { if (p.bot) p.ink = 0; }); // il reste toujours un acheteur
   const bots = shuffle(G.players.filter(p => p.bot && p !== seller && !p.ink)), opener = bots[0], rival = bots[1] || opener;
   const openA = Math.min(total(opener), Math.max(10, Math.round(f.v * .03 / 10) * 10));
   const maxes = Object.fromEntries(G.players.map(p => [p.id, p.bot && p !== seller ? bmax(p) : 0]));
@@ -2039,7 +2046,7 @@ function end() {
   const me = ME(), mySc = score(me), place = rows.findIndex(r => r.p === me), first = place === 0;
   const best = +ls('lc_best2') || 0; const rec = mySc > best; if (rec) ls('lc_best2', mySc);
   const xp0 = XP(), gain = 40 + [120, 70, 40, 20][place] + Math.floor(mySc / 25); ls('lc_xp', xp0 + gain);
-  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), GF = giftEnd(), PG = Math.round(4 * (G.mise || MISE[0]) * PART[place]), PM = G.mise || 0, PS = perAdd(PG), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
+  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), GF = giftEnd(), PG = Math.round(4 * (G.mise || MISE[0]) * PART[place]), PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
   play(first ? 'win' : 'lose'); if (first) { vib([50, 40, 80]); }
   // les étapes s'affichent une par une : familles, somme, multiplicateur, total
   const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu" data-s="5">×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
@@ -2048,11 +2055,11 @@ function end() {
   $('#app').innerHTML = `<div style="text-align:center;margin-top:${petit ? 6 : 12}px">${av(rows[0].p.av, petit ? 54 : 80)}
       <h1 style="font-size:2.2rem;margin-top:8px;color:var(--gd);animation:popin .4s ease-out both">${first ? 'Tu gagnes\u00a0!' : rows[0].p.name + ' gagne\u00a0!'}</h1>
       ${passe ? '' : `<div class="fin58">${petit ? '' : PORT() < PATRONS.length ? cups(CP(), T.c) : ''}<span>${petit ? (neuf ? `Débloqué\u00a0: <b>${neuf[1]}</b>\u00a0!` : 'Bravo\u00a0!') : bossP ? `<b>${bossP.name}</b> reste devant` : nextTxt()}</span></div>`}</div>
-    <div class="how">${petit ? '2 familles <i>=</i> points doublés' : 'Total des familles <i>×</i> nombre de familles'}</div>
+    <div class="how">${petit ? '2 familles <i>=</i> points ×2, 3 <i>=</i> ×3…' : 'Total des familles <i>×</i> nombre de familles'}${rows.some((r, i) => i && r.s === rows[i - 1].s) ? '<br>Égalité\u00a0: le plus riche passe devant' : ''}</div>
     <div class="rank v20">${rows.map((r, i) => `<div class="rk ${r.p === me ? 'me1' : ''}" style="animation:slideup .3s ease-out ${i * .08}s both"><span class="p">${i + 1}</span>${av(r.p.av, 36)}
       <span class="n">${nm(r.p)}</span>
       <span class="s" data-n="${r.s}" data-b="${sum(r.sets.map(f => f.v))}">0</span><div class="calc">${calc(r)}</div></div>`).join('')}</div>
-    <div class="endg gp"><span class="gper ${PG ? '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `mise ${fmt(PM)} · ` : ''}il te reste ${fmt(PS)}</small></span></div>
+    <div class="endg gp"><span class="gper ${PG ? PG < PM ? 'moins' : '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `sur ${fmt(PM)} misés · ` : ''}il te reste ${fmt(PS)}</small></span></div>
     <div class="sp"></div>
     <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${games() === 1 && !ls('lc_acc') ? 'Continuer' : (passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche') + `<span class="nvo">mise ${perle(MISE[ILE()])}</span>`}</button>
     <button class="link" data-k="home" style="margin-top:8px">Accueil</button>`;

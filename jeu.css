@@ -1774,3 +1774,16 @@ body.lec1:not(.v-vol) #hnow,body.lec1:not(.v-gull) [data-k="att-gull"],body.lec1
 .prow .ms{display:flex;flex-direction:column;align-items:center;line-height:1.1}.prow.ici.non .ms{color:#B3152F!important}.prow .ms i:not(.im){font:800 .68rem Nunito,sans-serif;opacity:.9}
 #modal .box:has(.pmap) .ptip{font-size:.95rem!important;line-height:1.25;margin:0}@media (max-height:600px){.shc .ai{width:70px!important;height:70px!important}#modal .box:has(.shc){gap:7px}#modal .box:has(.shc) .b{min-height:46px!important;padding:6px!important}}@media (max-width:340px){.shb,.shp{min-width:78px;font-size:.86rem}.shr{padding:7px;gap:3px 6px}.shr b{font-size:.95rem}}
 .b.bi .nvo{color:#fff!important}.gper.moins{color:#FFD94A}
+
+.pickh h1{text-align:center}@media (max-width:375px){.prow .pin small .ai,.prow .pin small .skg{display:none!important}}
+@media (max-width:340px){.pgot.g3{gap:5px;max-width:97vw}.pgot.g3>span{min-width:0;padding:6px 7px 8px;font-size:.82rem;text-align:center}.prow .ms{font-size:.78rem!important;padding:3px 5px!important}.prow .pin b{font-size:.84rem!important}}@media (max-height:620px){.pickh>.i-bt0{display:none}.pickh h1{font-size:1.6rem!important}}
+/* ===== v75 : la barre des modes, les skills, le 3-2-1 ===== */
+.rou{gap:16px!important}.rou>*{z-index:2}.rou h1{font-size:clamp(1.7rem,8.6vw,2.4rem)!important;color:#FFD94A!important;min-height:1.15em;margin:0;text-align:center}
+.rouw{position:relative;width:min(84vw,44dvh,350px);aspect-ratio:1;touch-action:manipulation}.rouw svg{width:100%;height:100%;overflow:visible;display:block}.rouw .tr{transform-box:view-box;transform-origin:50% 50%;will-change:transform}
+.rouw svg.rouf{position:absolute;left:50%;top:-3%;width:15%;height:auto;translate:-50% 0;transform-origin:50% 20%;filter:drop-shadow(0 3px 0 rgba(8,24,72,.5))}
+.rou .gros{animation:popin .45s cubic-bezier(.2,1.7,.4,1) both}
+#cd3{position:absolute;right:3%;bottom:calc(var(--cw)*.42);width:calc(var(--cw)*.6);text-align:center;pointer-events:none;z-index:6;font:400 calc(var(--cw)*.62)/1 'Titan One',sans-serif;color:#fff;-webkit-text-stroke:.09em #1B1430;paint-order:stroke;animation:cd3 var(--cs) cubic-bezier(.2,.9,.4,1) both}
+#cd3.n1{color:#FFD94A}@keyframes cd3{0%{transform:scale(.35);opacity:0}16%{transform:scale(.85);opacity:1}70%{transform:scale(1.35);opacity:1}100%{transform:scale(1.7);opacity:0}}
+.skg{display:inline-grid;place-items:center;width:42px;height:42px;flex:none}.skg svg{width:100%;height:100%}.shc .skg{width:92px;height:92px}.shr.non{background:#D3DAE8}.shr.non .ai,.shr.non .skg{filter:grayscale(1) opacity(.55)!important}.shr.non b,.shr.non small{color:#5B6888}.shk{font:800 .8rem/1.2 Nunito,sans-serif;color:#5B6888;text-align:center;max-width:96px}
+.pgot.g3{gap:8px}.pgot.g3>span{padding:7px 9px 9px;min-width:86px}.pgot .ai,.pgot .skg{width:44px;height:44px}.prow .pin small .ai,.prow .pin small .skg{width:20px;height:20px;vertical-align:-5px;margin-right:2px}
+.krk{display:flex;align-items:center;justify-content:center;gap:12px;z-index:2}.krk b{font:400 2rem 'Titan One',sans-serif;color:#FFD94A;text-shadow:var(--ts)}

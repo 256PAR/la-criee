@@ -317,6 +317,18 @@ function portUp() {
 // petites réactions des adversaires
 function emo(p, list, d = 300) { if (!p || !p.bot || !G || Math.random() < .3) return; const g = G; setTimeout(() => { const s = G === g && seatEl(p); if (!s || voling() || document.querySelector('.kx')) return; document.querySelectorAll('.emo').forEach(e => e.remove()); const r = s.getBoundingClientRect(), e = document.createElement('div'); e.className = 'emo'; e.textContent = rnd(list); e.style.left = Math.max(60, Math.min(innerWidth - 60, r.left + r.width / 2)) + 'px'; e.style.top = r.top + r.height * .56 + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 2100); }, d / SPD); }
 const EMO = { win: ['À moi\u00a0!', 'Haha\u00a0!', 'Merci bien', 'Yes\u00a0!'], hurt: ['Hé\u00a0!!', 'Ma carte\u00a0!', 'Oh non…', 'Grrr'], miss: ['Raté\u00a0!', 'Presque…', 'Mince\u00a0!'], pay: ['Aïe, cher', 'Ça pique…', 'Bon…'] };
+// la visite de l'accueil : une fois, après la première vraie partie (et à la fin du tutoriel revu par « ? »)
+async function homeTour() {
+  const vide = () => $('.home') && !G && !$('#modal').firstChild && !$('#fx').firstChild; if (ls('lc_acc') || !games() || NIV() < 4 || !vide()) return;
+  let fin = 0; const n = 6, quit = () => { fin = 1; ls('lc_acc', '1'); }, pas = async (i, sel, t, x, o = {}) => { if (fin || !vide()) { fin = 1; return; } await spot(sel, t, `${x}<small>${i} sur ${n}</small>`, { btn: 'Suivant', quit, ...o }); };
+  await pas(1, '.home .tch.per', 'Tes perles', 'Tu en mises à chaque partie. <b>Le 1er prend le plus gros du pot.</b>');
+  await pas(2, '.home .stepc[data-k="gifts"]', 'Cadeaux', `Chaque jour, une caisse avec <b>${PJOUR}\u00a0perles</b>. Plus de perles\u00a0? Reviens le lendemain.`);
+  await pas(3, '.home .stepc[data-k="atts"]', 'Attaques', 'Achète-les avec tes perles. <b>Tu en emportes 2</b> par partie.');
+  await pas(4, '.home .stepc[data-k="album"]', 'Album', 'Réunis 3\u00a0poissons pareils\u00a0: <b>tu gagnes leur carte.</b>');
+  await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Gagne <b>3\u00a0coupes</b> et bats le patron\u00a0: une nouvelle île s’ouvre, avec son mode de jeu.');
+  if (fin) return; ls('lc_acc', '1'); if (NEUF[4]) ls('lc_nivu', '4'); // l'écran « Tout le jeu » ferait doublon
+  await pas(6, '.home [data-k="play"]', 'À toi de jouer\u00a0!', `Ta mise est écrite ici\u00a0: <b>${fmt(MISE[ILE()])}\u00a0perles</b>.`, { btn: 'Compris' });
+}
 function home() {
   HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = '';
   const best = +ls('lc_best2') || 0, xp = XP(), tro = TRO();
@@ -329,6 +341,7 @@ function home() {
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}${NIV() > 3 ? `<span class="nvo">${PORTS[ILE()][0]} · mise ${perle(MISE[ILE()])}</span>` : ''}</button>
     ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im i-poulpe"></i>Attaques${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}<button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button>${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
+  setTimeout(homeTour, 650);
   ask().then(k => k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
@@ -406,6 +419,7 @@ async function lesson(back = false) {
   await until(() => !g.hold && !$('#famx')); if (dead()) return;
   g.active = 0; draw(`<span class="stamp good">Bravo\u00a0!</span>${cardHTML(T, true)}`); await sleep(400); if (dead()) return;
   await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Tu as les 3\u00a0Thons. <b>Tu sais jouer\u00a0!</b><small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
+  if (LBACK) ls('lc_acc', '');
   lessonOut();
 }
 // pauses pendant les deux ventes de la leçon : la bougie s'arrête tant qu'une bulle est affichée
@@ -2027,7 +2041,7 @@ function end() {
       <span class="s" data-n="${r.s}" data-b="${sum(r.sets.map(f => f.v))}">0</span><div class="calc">${calc(r)}</div></div>`).join('')}</div>
     <div class="endg gp"><span class="gper ${PG ? '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `mise ${fmt(PM)} · ` : ''}il te reste ${fmt(PS)}</small></span></div>
     <div class="sp"></div>
-    <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche'}<span class="nvo">mise ${perle(MISE[ILE()])}</span></button>
+    <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${games() === 1 && !ls('lc_acc') ? 'Continuer' : (passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche') + `<span class="nvo">mise ${perle(MISE[ILE()])}</span>`}</button>
     <button class="link" data-k="home" style="margin-top:8px">Accueil</button>`;
   if (GF.r) setTimeout(() => { if ($('#xpb')) rareModal(GF.r); }, 2600 / SPD);
   setTimeout(() => { if (RU === RUN && $('.gper')) play(PG ? 'got' : 'miss', .5); }, 1400 / SPD);
@@ -2038,7 +2052,7 @@ function end() {
     (async () => { await w(900); for (let s = 0; s < 7; s++) { if (!root.isConnected || run !== RUN) return; const l = [...root.querySelectorAll(`[data-s="${s}"]`)]; if (!l.length) continue; l.forEach(e => e.classList.add('in')); play(s === 5 ? 'mult' : 'pts', .9, 1 + Math.min(s, 4) * .12); if (s === 5) vib([20, 30, 50]);
         root.querySelectorAll('.rk').forEach(rk => { const e = rk.querySelector('.s'), has = rk.querySelector(`[data-s="${s}"]`); if (!has) return; const cur = +(e.dataset.c || 0), to = s < 5 ? [...rk.querySelectorAll('.fc.in')].reduce((q, x) => q + +x.textContent.replace(/\D/g, ''), 0) : +e.dataset.n; e.dataset.c = to; roll(e, cur, to, (s === 5 ? 650 : 260) / SPD); }); await w(s === 5 ? 900 : 480); } })(); }
   ask().then(async k => {
-    if (k !== 'again') return home();
+    if (k !== 'again' || (games() === 1 && !ls('lc_acc'))) return home(); // après la toute première partie : l'accueil, et sa visite
     // certains restent, d'autres partent
     const stay = opps.filter(() => Math.random() < .6);
     const left = opps.filter(o => !stay.includes(o));

@@ -126,7 +126,8 @@ document.addEventListener('click', e => {
   if (/^att-/.test(k)) return void attNow(k.slice(4));
   if (k === 'pts') return ptsSheet();
   if (/^ile-/.test(k)) { play('tap'); if (+k.slice(4) !== ILE()) { ls('lc_ile', k.slice(4)); ls('lc_next', ''); } return home(); }
-  if (/^buy-/.test(k)) return attBuy(k.slice(4));
+  if (/^buy-/.test(k)) { play('tap'); return attBuy(k.slice(4)); }
+  if (/^pay-/.test(k)) return attPay(k.slice(4));
   if (k === 'racc') return accBuy();
   if (k === 'atts') return attSheet();
   if (/^eq-/.test(k)) { attPut(k.slice(3)); play('card', .8); vib(12); const m = $('#modal .box'), y = m ? m.scrollTop : 0; attSheet(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } return; }
@@ -298,8 +299,8 @@ const voyHTML = () => { const p = PORT(), q = Math.min(p, PATRONS.length - 1), n
 const nextTxt = () => { const p = PORT(), n = NC - CP(); return ILE() < p ? 'Les coupes se gagnent sur ta dernière île' : p >= PATRONS.length ? 'Tu as fini le voyage\u00a0!' : n <= 0 ? `Tu peux défier <b>${PATRONS[p][0]}</b>\u00a0!` : `<b>${plural(n, 'coupe')}</b> avant ${PATRONS[p][0]}`; };
 const LOCK = '<svg width="24" height="28" viewBox="0 0 24 28"><path d="M6 13V9a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3.6"/><rect x="2" y="12" width="20" height="15" rx="4" fill="#fff"/></svg>';
 function troSheet() {
-  const a = PORT(), x = ILE(), row = i => { DECOR(i); const o = i <= a, t = o ? 'button' : 'div'; return `<${t} class="prow ${i === x ? 'ici' : o ? 'fait' : 'loin'} ${o && PER() < MISE[i] ? 'non' : ''}" ${o ? `data-k="ile-${i}"` : ''}><i class="pth p${i}"></i><div class="pin"><b>${o ? '' : LOCK}${PORTS[i][0]}</b><small>${modeN(i)}${i ? '. ' + modeT(i) : ''}</small></div><span class="ms">${perle(MISE[i])}</span></${t}>`; };
-  modal(`<h2>Les îles</h2><div class="solde">${perle(PER())}</div><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div><p class="ptip">${a < PATRONS.length ? `Île suivante\u00a0: <b>3\u00a0coupes</b>, puis bats <b>${PATRONS[a][0]}</b>.<br><small>1er\u00a0: 2 coupes. 2e\u00a0: 1 coupe.</small>` : 'Tu as battu tous les patrons\u00a0!'}</p><button class="b bi" data-k="close">Fermer</button>`);
+  const a = PORT(), x = ILE(), row = i => { DECOR(i); const o = i <= a, t = o ? 'button' : 'div', non = o && PER() < MISE[i]; return `<${t} class="prow ${i === x ? 'ici' : o ? 'fait' : 'loin'} ${non ? 'non' : ''}" ${o ? `data-k="ile-${i}"` : ''}><i class="pth p${i}"></i><div class="pin"><b>${o ? '' : LOCK}${PORTS[i][0]}</b><small>${!o ? `Bats ${PATRONS[i - 1][0]} pour l’ouvrir` : non ? 'Pas assez de perles pour miser' : `${modeN(i)}${i ? '. ' + modeT(i) : ''}`}</small></div>${o ? `<span class="ms"><i>mise</i>${perle(MISE[i])}</span>` : ''}</${t}>`; };
+  modal(`<h2>Les îles</h2><p class="ptip">${a < PATRONS.length ? `<b>Ouvrir une île est gratuit\u00a0:</b> 3\u00a0coupes, puis bats le patron.` : 'Tu as battu tous les patrons\u00a0!'}</p><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div><p class="ptip"><small>La mise se joue à chaque partie. <b>Bien classé, tu regagnes plus.</b></small></p><button class="b bi" data-k="close">Fermer</button>`);
   const m = $('#modal .pmap'), e = m && m.querySelector('.ici'); if (e) m.scrollTop = Math.max(0, e.offsetTop - m.offsetTop - 60);
 }
 function troEnd(place, boss) { // appelé une fois par partie
@@ -325,7 +326,7 @@ async function homeTour() {
   await pas(2, '.home .stepc[data-k="gifts"]', 'Cadeaux', `Chaque jour, une caisse avec <b>${PJOUR}\u00a0perles</b>. Plus de perles\u00a0? Reviens le lendemain.`);
   await pas(3, '.home .stepc[data-k="atts"]', 'Attaques', 'Achète-les avec tes perles. <b>Tu en emportes 2</b> par partie.');
   await pas(4, '.home .stepc[data-k="album"]', 'Album', 'Réunis 3\u00a0poissons pareils\u00a0: <b>tu gagnes leur carte.</b>');
-  await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Gagne <b>3\u00a0coupes</b> et bats le patron\u00a0: une nouvelle île s’ouvre, avec son mode de jeu.');
+  await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Elles s’ouvrent <b>gratuitement</b>\u00a0: gagne 3\u00a0coupes, puis bats le patron.');
   if (fin) return; ls('lc_acc', '1'); if (NEUF[4]) ls('lc_nivu', '4'); // l'écran « Tout le jeu » ferait doublon
   await pas(6, '.home [data-k="play"]', 'À toi de jouer\u00a0!', `Ta mise est écrite ici\u00a0: <b>${fmt(MISE[ILE()])}\u00a0perles</b>.`, { btn: 'Compris' });
 }
@@ -1506,15 +1507,27 @@ const attEq = () => { const l = (ls('lc_eq') || '').split(',').filter(k => ATT[k
 const attPut = k => { const l = attEq(); if (!l.includes(k)) ls('lc_eq', [l[1], k].join(',')); };
 const aIco = k => `<i class="ai i-${ATT[k].i}"></i>`, fois = n => n + '\u00a0fois par partie';
 const PRIX = { gull: 200, ink: 200, crab: 200, spy: 200, net: 250, lamp: 300 }, prix = k => [PRIX[k], 400, 900, 0][attLv(k)];
-function attSheet(msg = '') { // on choisit ses 2 attaques, on en achète, on les améliore
-  ls('lc_attn', ''); const e = attEq();
-  modal(`<h2>Tes attaques</h2><div class="atl2">${msg ? '' : '<p class="atp"><b>Choisis-en 2</b></p>'}<div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div></div><div class="atg">${ATK.map(k => { const l = attLv(k), p = prix(k); return `<div class="atc ${l ? (e.includes(k) ? 'on' : '') : 'no'}"><button class="eqb" data-k="${l ? 'eq' : 'buy'}-${k}"><span class="ath">${aIco(k)}<b>${ATT[k].n}</b></span><small>${ATT[k].p}</small></button>${p ? `<button class="ach ${PER() < p + MISE[0] ? 'peu' : ''}" data-k="buy-${k}">${l ? `×${l + 1} · ` : ''}${perle(p)}</button>` : `<span class="mx">${fois(3)}</span>`}</div>`; }).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
+const mesPer = () => `<div class="mper">Tu as <b>${perle(PER())}</b></div>`;
+const btnAch = (k, p, t) => PER() < p ? `<span class="shb peu">${perle(p)}<em>il manque ${fmt(p - PER())}</em></span>` : `<button class="shb" data-k="buy-${k}">${t}${perle(p)}</button>`;
+function attSheet() { // en haut, les miennes ; en bas, celles à acheter
+  ls('lc_attn', ''); const e = attEq(), mine = ATK.filter(attLv), autres = ATK.filter(k => !attLv(k));
+  modal(`<h2>Attaques</h2>${mesPer()}
+    <div class="sh3">Les tiennes<small>2 par partie</small></div><div class="shl">${mine.map(k => { const l = attLv(k), p = prix(k), on = e.includes(k); return `<div class="shr ${on ? 'on' : ''}" data-a="${k}">${aIco(k)}<span><b>${ATT[k].n}</b><small>${ATT[k].p}</small></span>${on ? '<span class="shp">✓ Choisie</span>' : `<button class="shb bleu" data-k="eq-${k}">Choisir</button>`}<div class="shu"><span>${l < 3 ? `Passe de ${l} à <b style="display:inline;font-size:.95rem">${l + 1}\u00a0fois</b> par partie` : '3\u00a0fois par partie, le maximum'}</span>${p ? btnAch(k, p, 'Améliorer') : ''}</div></div>`; }).join('')}</div>
+    ${autres.length ? `<div class="sh3">À acheter<small>À toi pour toujours</small></div><div class="shl">${autres.map(k => `<div class="shr">${aIco(k)}<span><b>${ATT[k].n}</b><small>${ATT[k].p}</small></span>${btnAch(k, prix(k), 'Acheter')}</div>`).join('')}</div>` : ''}
+    <button class="b bi" data-k="close">Fermer</button>`);
 }
 const refait = f => { const m = $('#modal .box'), y = m ? m.scrollTop : 0; f(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } };
 const manque = p => PER() < p ? `Il te manque ${fmt(p - PER())} perles` : PER() - p < MISE[0] ? `Garde ${MISE[0]} perles pour jouer` : '';
-function attBuy(k) {
-  const p = prix(k), m = !ATT[k] || !p ? '' : manque(p); if (!ATT[k] || !p) return; if (m) { play('miss', .5); return refait(() => attSheet(m)); }
-  const o = attAll(), l = attLv(k); perAdd(-p); o[k] = ATN[l]; ls('lc_att', JSON.stringify(o)); if (!l) attPut(k); play('got', .9); vib([30, 30, 70]); refait(attSheet); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER()); burst(innerWidth / 2, innerHeight * .45, 24, 1);
+function attBuy(k) { // on montre le compte avant de payer
+  if (!ATT[k]) return; const p = prix(k), l = attLv(k); if (!p || PER() < p) return play('miss', .5); const r = PER() - p;
+  modal(`<div class="shc">${aIco(k)}<h2>${l ? `${ATT[k].n} ×${l + 1}` : `${ATT[k].n}`}</h2></div><p>${l ? `Tu pourras l’utiliser <b>${fois(l + 1)}</b>, au lieu de ${l}.` : `${ATT[k].p}<br><b>1\u00a0fois par partie</b>, à toi pour toujours.`}</p>
+    <table class="cpt"><tr><td>Tu as</td><td>${perle(PER())}</td></tr><tr><td>Prix</td><td>−\u00a0${perle(p)}</td></tr><tr><td>Il te restera</td><td>${perle(r)}</td></tr></table>
+    ${r < MISE[0] ? `<p><b>Garde ${MISE[0]}\u00a0perles</b> pour pouvoir jouer.</p>` : `<button class="b bo" data-k="pay-${k}">${l ? 'Améliorer' : 'Acheter'}</button>`}<button class="b bi" data-k="atts">Retour</button>`);
+}
+function attPay(k) {
+  if (!ATT[k]) return; const p = prix(k); if (!p || manque(p)) return attSheet(); const o = attAll(), l = attLv(k);
+  perAdd(-p); o[k] = ATN[l]; ls('lc_att', JSON.stringify(o)); if (!l) attPut(k); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER());
+  play('got', .9); vib([30, 30, 70]); attSheet(); burst(innerWidth / 2, innerHeight * .45, 24, 1); const c = $(`.shr[data-a="${k}"]`); if (c) { c.scrollIntoView({ block: 'center' }); if (!REDUCE()) c.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: 420, iterations: 2 }); }
 }
 function accBuy() { // un accessoire au hasard
   const m = manque(300); if (m) { play('miss', .5); return refait(() => giftSheet(m)); } const r = winRare(); if (!r) return; perAdd(-300); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER()); rareModal(r);

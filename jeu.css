@@ -1788,3 +1788,12 @@ body.lec1:not(.v-vol) #hnow,body.lec1:not(.v-gull) [data-k="att-gull"],body.lec1
 .pgot.g3{gap:8px}.pgot.g3>span{padding:7px 9px 9px;min-width:86px}.pgot .ai,.pgot .skg{width:44px;height:44px}.prow .pin small .ai,.prow .pin small .skg{width:20px;height:20px;vertical-align:-5px;margin-right:2px}
 .krk{display:flex;align-items:center;justify-content:center;gap:12px;z-index:2}.krk b{font:400 2rem 'Titan One',sans-serif;color:#FFD94A;text-shadow:var(--ts)}
 .fc.fet{box-shadow:0 0 0 2px #F0508A}.fc.fet::after{content:'fête ×2';font:900 .72rem Nunito,sans-serif;color:#fff;background:#F0508A;border-radius:7px;padding:1px 5px;margin-left:4px}.mu.fam{white-space:nowrap}
+
+/* ===== v78 : économie des perles ===== */
+.gfx .ghint{text-align:center}
+.relb{all:unset;box-sizing:border-box;cursor:pointer;z-index:2;display:inline-flex;align-items:center;gap:7px;font:400 1.02rem 'Titan One',sans-serif;color:#fff;background:rgba(9,28,84,.92);border-radius:14px;padding:9px 16px;box-shadow:0 0 0 2.5px #1B1430,inset 0 0 0 2px #4A78D8}.relb:active{transform:scale(.96)}
+.gper{flex-wrap:wrap;justify-content:center}.gper small br+*{white-space:nowrap}
+.salb,.sal{background-size:cover!important;background-position:50% 12%!important}.pres .shr b{font-size:1rem}.pres{display:flex;flex-direction:column;gap:8px}.pres .shr .pim{width:46px;height:46px;display:grid;place-items:center}.pres .pim .im{width:46px!important;height:46px!important;margin:0!important;position:static!important}.pres .pim .sal{width:44px;height:44px;border-radius:11px;box-shadow:0 0 0 2.5px #1B1430;background:linear-gradient(180deg,#F4EDFF 0 55%,#A88BE8 55% 72%,#6B49C4 72%)}
+.salb{width:150px;height:104px;border-radius:16px;box-shadow:0 0 0 4px #1B1430;background:radial-gradient(circle at 50% 20%,#fff 0 9%,transparent 10%),linear-gradient(180deg,#F4EDFF 0 55%,#A88BE8 55% 72%,#6B49C4 72%)}
+@media (max-height:620px){.gfx.open .gwin{transform:scale(.7);margin:-22px 0}}.shr .stk{font-style:normal;color:#1D6FE0}.shr.vide .ai{opacity:.45}@media (max-width:340px){.pres .shb{min-width:0;padding:6px 6px 8px;font-size:.82rem}.pres .shr b{font-size:.84rem!important}}
+.pgot .im{width:44px;height:44px}.pgot small.nw{display:block;color:#C4213A}

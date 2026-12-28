@@ -129,6 +129,8 @@ document.addEventListener('click', e => {
   if (/^buy-/.test(k)) { play('tap'); return attBuy(k.slice(4)); }
   if (/^pay-/.test(k)) return attPay(k.slice(4));
   if (/^acc-/.test(k)) return accPay(+k.slice(4));
+  if (/^voir-/.test(k)) return accVoir(RARE.find(r => r[0] === +k.slice(5)));
+  if (k === 'salle') { ls('lc_salle', ls('lc_salle') === '1' ? '' : '1'); play('got', .7); putPort(); return refait(giftSheet); }
   if (k === 'racc') return accBuy();
   if (k === 'atts') return attSheet();
   if (/^eq-/.test(k)) { if (SKI[k.slice(3)]) ls('lc_sk', k.slice(3)); else attPut(k.slice(3)); play('card', .8); vib(12); const m = $('#modal .box'), y = m ? m.scrollTop : 0; attSheet(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } return; }
@@ -287,13 +289,13 @@ const SKI = {
   purse: { at: 3, n: 'Bonne bourse', p: l => `${l * 50} de plus au départ.`, d: '<path d="M36 30Q8 52 12 74Q16 92 50 92Q84 92 88 74Q92 52 64 30Z" fill="#C98243" stroke="#1B1430" stroke-width="6" stroke-linejoin="round"/><path d="M34 30L24 10L42 16L50 6L58 16L76 10L66 30Z" fill="#E0A05A" stroke="#1B1430" stroke-width="6" stroke-linejoin="round"/><circle cx="50" cy="62" r="17" fill="#FFC928" stroke="#1B1430" stroke-width="5"/><path d="M50 53V71M41 62H59" stroke="#1B1430" stroke-width="5" stroke-linecap="round"/>' },
   flair: { at: 4, n: 'Flair', p: l => `Tu vois ${l > 1 ? l + '\u00a0caisses' : 'une caisse'} dès le début.`, d: '<path d="M6 50Q50 4 94 50Q50 96 6 50Z" fill="#fff" stroke="#1B1430" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="50" r="19" fill="#2E8BF0" stroke="#1B1430" stroke-width="6"/><circle cx="50" cy="50" r="8" fill="#1B1430"/><circle cx="57" cy="43" r="5" fill="#fff"/>' },
   assur: { at: 5, n: 'Assurance', p: l => l > 1 ? 'Dernier\u00a0? Tu récupères ta mise.' : 'Dernier\u00a0? Tu récupères la moitié de ta mise.', d: '<circle cx="50" cy="50" r="32" fill="none" stroke="#1B1430" stroke-width="30"/><circle cx="50" cy="50" r="32" fill="none" stroke="#fff" stroke-width="18"/><circle cx="50" cy="50" r="32" fill="none" stroke="#F2453C" stroke-width="18" stroke-dasharray="25.1 25.1"/>' }
-}, SKK = Object.keys(SKI), SKP = 800;
+}, SKK = Object.keys(SKI);
 const skO = () => { try { return JSON.parse(ls('lc_skl')) || {}; } catch (e) { return {}; } }, skLv = k => SKI[k] && PORT() >= SKI[k].at ? Math.max(1, Math.min(2, skO()[k] || 1)) : 0;
 const skNow = () => { const k = ls('lc_sk'); return skLv(k) ? k : SKK.filter(skLv).pop() || ''; }, skIco = k => `<span class="skg"><svg viewBox="0 0 100 100">${SKI[k].d}</svg></span>`;
 const ileAtt = i => ATK.find(k => i && ATT[k].at === i), ileSk = i => SKK.find(k => SKI[k].at === i), ileDon = i => i ? `${aIco(ileAtt(i))}${ATT[ileAtt(i)].n} · ${skIco(ileSk(i))}${SKI[ileSk(i)].n}` : `${aIco('gull')}Mouette · ${aIco('ink')}Poulpe`;
 // ---------- les perles : chacun mise, le pot est partagé selon la place. À sec, on revient le lendemain.
-const MISE = [50, 100, 250, 500, 1000, 2500], PART = [.6, .3, .1, 0], PJOUR = 200;
-const PER = () => { let v = ls('lc_per'); if (v === null || v === undefined || v === '') { v = Math.max(500, 2 * MISE[PORT()]); ls('lc_per', v); } return Math.max(0, +v || 0); }, perAdd = n => { const v = Math.max(0, PER() + n); ls('lc_per', v); return v; };
+const MISE = [50, 100, 250, 500, 1000, 2500], PART = [.6, .3, .1, 0], PJS = [200, 250, 350, 500, 800, 1200], TAXE = [0, 3, 6, 9, 12, 15]; // le port garde une part des gains, plus grosse sur les grandes îles
+const PJO = () => PJS[PORT()], PER = () => { let v = ls('lc_per'); if (v === null || v === undefined || v === '') { v = Math.max(500, 2 * MISE[PORT()]); ls('lc_per', v); } return Math.max(0, +v || 0); }, perAdd = n => { const v = Math.max(0, PER() + n); ls('lc_per', v); return v; };
 const perle = n => `<span class="pl1"><i class="im i-perle"></i>${n === undefined ? '' : fmt(n)}</span>`;
 const ILE = () => { const v = ls('lc_ile'), p = PORT(); return v === null || v === undefined || v === '' ? p : Math.max(0, Math.min(p, +v || 0)); }; // l'île choisie, parmi celles qui sont ouvertes
 const minuit = () => { const a = new Date(), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1), m = Math.ceil((b - a) / 6e4); return m >= 60 ? `${Math.floor(m / 60)}\u00a0h ${String(m % 60).padStart(2, '0')}` : `${m}\u00a0min`; };
@@ -301,14 +303,14 @@ const ileBas = () => { let j = -1; MISE.forEach((m, i) => { if (i <= ILE() && m 
 const ileRet = () => { const r = ls('lc_iret'); if (r && PER() >= MISE[+r]) { ls('lc_ile', r); ls('lc_iret', ''); ls('lc_next', ''); } }; // les perles sont revenues : on retourne sur son île
 function tropCher() {
   home(); const x = ILE(), j = ileBas(), d = dayReady(); play('miss', .5);
-  modal(`<h2>Mise trop chère</h2><p>${PORTS[x][0]}\u00a0: <b>${fmt(MISE[x])}\u00a0perles</b>.<br>Tu en as <b>${fmt(PER())}</b>.</p>${d ? `<button class="b bo col" data-k="day">Caisse du jour<span class="nvo">+${perle(PJOUR)}</span></button>` : ''}<button class="b ${d ? 'bi' : 'bo'} col" data-k="bas">Jouer\u00a0: ${PORTS[j][0]}<span class="nvo">mise ${perle(MISE[j])}</span></button><button class="link" data-k="close">Plus tard</button>`);
+  modal(`<h2>Mise trop chère</h2><p>${PORTS[x][0]}\u00a0: <b>${fmt(MISE[x])}\u00a0perles</b>.<br>Tu en as <b>${fmt(PER())}</b>.</p>${d ? `<button class="b bo col" data-k="day">Caisse du jour<span class="nvo">+${perle(PJO())}</span></button>` : ''}<button class="b ${d ? 'bi' : 'bo'} col" data-k="bas">Jouer\u00a0: ${PORTS[j][0]}<span class="nvo">mise ${perle(MISE[j])}</span></button><button class="link" data-k="close">Plus tard</button>`);
 }
 function demain() { // plus de quoi miser
   home(); const d = dayReady(); play('miss', .5);
-  modal(`<h2>Plus de perles\u00a0!</h2><i class="im i-perle dem"></i><p>${d ? `Ouvre ta caisse du jour\u00a0: <b>${PJOUR} perles</b> t’attendent.` : `Reviens <b>demain</b>\u00a0: ${PJOUR} perles t’attendront.<br>Plus que <b>${minuit()}</b>.`}</p>${d ? '<button class="b bo" data-k="day">Ouvrir ma caisse</button>' : ''}<button class="b bi" data-k="close">${d ? 'Plus tard' : 'À demain\u00a0!'}</button>`);
+  modal(`<h2>Plus de perles\u00a0!</h2><i class="im i-perle dem"></i><p>${d ? `Ouvre ta caisse du jour\u00a0: <b>${PJO()} perles</b> t’attendent.` : `Reviens <b>demain</b>\u00a0: ${PJO()} perles t’attendront.<br>Plus que <b>${minuit()}</b>.`}</p>${d ? '<button class="b bo" data-k="day">Ouvrir ma caisse</button>' : ''}<button class="b bi" data-k="close">${d ? 'Plus tard' : 'À demain\u00a0!'}</button>`);
 }
 const bossNow = () => { const p = PORT(); return p < PATRONS.length && ILE() === p && CP() >= NC && (ls('lc_niv') === '4' || games() > 1) ? { id: 'patron', name: PATRONS[p][0], av: PATRONS[p][1], style: 'maline', lv: 9, boss: 1 } : null; };
-const putPort = () => { const p = ILE(), c = document.body.classList; DECOR(p); if (!c.contains('po' + p)) { for (let i = 0; i < 6; i++) c.toggle('po' + i, i === p); } };
+const putPort = () => { const p = ILE(), c = document.body.classList, sa = ls('lc_salle') === '1' && hasRare(144); DECOR(p); if (sa) DECOR(6); c.toggle('salon', sa); if (!c.contains('po' + p)) { for (let i = 0; i < 6; i++) c.toggle('po' + i, i === p); } };
 const TODAY = (d = 0) => { const x = new Date(); x.setDate(x.getDate() + d); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }, dayReady = () => ls('lc_day') !== TODAY();
 const vedHTML = i => `<span class="pved">${VED[i].map(k => fishArt(k, true)).join('')}</span>`;
 // la règle, en trois images
@@ -317,7 +319,7 @@ const nextTxt = () => { const p = PORT(), n = NC - CP(); return ILE() < p ? 'Les
 const LOCK = '<svg width="24" height="28" viewBox="0 0 24 28"><path d="M6 13V9a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3.6"/><rect x="2" y="12" width="20" height="15" rx="4" fill="#fff"/></svg>';
 function troSheet() {
   const a = PORT(), x = ILE(), row = i => { DECOR(i); const o = i <= a, t = o ? 'button' : 'div', non = o && PER() < MISE[i]; return `<${t} class="prow ${i === x ? 'ici' : o ? 'fait' : 'loin'} ${non ? 'non' : ''}" ${o ? `data-k="ile-${i}"` : ''}><i class="pth p${i}"></i><div class="pin"><b>${o ? '' : LOCK}${PORTS[i][0]}</b><small>${non ? 'Pas assez de perles pour miser' : ileDon(i)}</small></div><span class="ms"><i>mise</i>${perle(MISE[i])}</span></${t}>`; };
-  modal(`<h2>Les îles</h2><p class="ptip">${a < PATRONS.length ? `<b>3\u00a0coupes, puis bats ${PATRONS[a][0]}</b>\u00a0: ${PORTS[a + 1][0].replace(/^L/, 'l')} s’ouvre, avec son attaque et son skill.` : 'Tu as battu tous les patrons\u00a0!'}</p><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div><p class="ptip"><small>Plus loin\u00a0: plus de perles à gagner, <b>adversaires plus forts</b>.</small></p><button class="b bi" data-k="close">Fermer</button>`);
+  modal(`<h2>Les îles</h2><p class="ptip">${a < PATRONS.length ? `<b>3\u00a0coupes, puis bats ${PATRONS[a][0]}</b>\u00a0: ${PORTS[a + 1][0].replace(/^L/, 'l')} s’ouvre, avec son attaque et son skill.` : 'Tu as battu tous les patrons\u00a0!'}</p><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div><p class="ptip"><small>Plus loin\u00a0: plus de perles à gagner, <b>adversaires plus forts</b>.${TAXE[x] ? ` Ici, le port garde ${TAXE[x]}\u00a0% des gains.` : ''}</small></p><button class="b bi" data-k="close">Fermer</button>`);
   const m = $('#modal .pmap'), e = m && m.querySelector('.ici'); if (e) m.scrollTop = Math.max(0, e.offsetTop - m.offsetTop - 60);
 }
 function troEnd(place, boss) { // appelé une fois par partie
@@ -326,11 +328,11 @@ function troEnd(place, boss) { // appelé une fois par partie
 }
 const sayBoss = () => { const p = PORT(); play('horn', .8, .9); vib([40, 40, 80]); return say(`<div class="tidebig">${PATRONS[p][0]}</div><div class="bossav">${av(PATRONS[p][1], 104)}</div>${center(`Le patron de l’île. Niveau ${p + 1}\u00a0: ${300 + 100 + 50 * p} au départ et ${3 + Math.floor(p / 2)}\u00a0harpons.<br><b>Finis devant ${PATRONS[p][0] === 'Rosa' || PATRONS[p][0] === 'Luna' ? 'elle' : 'lui'}\u00a0!</b>`)}`.replace('Le patron', /Rosa|Luna/.test(PATRONS[p][0]) ? 'La patronne' : 'Le patron'), 3400); };
 // le patron est battu : on découvre le nouveau port et un accessoire
-const portGain = () => { const n = PORT() + 1; ls('lc_port', n); ls('lc_cp', 0); ls('lc_ile', n); ls('lc_iret', ''); ls('lc_next', ''); perAdd(2 * MISE[n]); ls('lc_sk', ileSk(n)); attPut(ileAtt(n)); ls('lc_fetei', n); return n; };
+const portGain = () => { const n = PORT() + 1; ls('lc_port', n); ls('lc_cp', 0); ls('lc_ile', n); ls('lc_iret', ''); ls('lc_next', ''); perAdd(2 * MISE[n]); ls('lc_sk', ileSk(n)); malAdd(ileAtt(n), LOT); attPut(ileAtt(n)); ls('lc_fetei', n); return n; };
 let PUP = null;
 function portUp() { // montre l'île qui vient de s'ouvrir, une seule fois ; rend la main quand on part
   const n = +ls('lc_fetei') || 0; if (!n || n !== PORT()) return Promise.resolve(); if (!PUP) { PUP = {}; PUP.p = new Promise(r => { PUP.ok = r; }); } if ($('#fx').firstChild) return PUP.p; DECOR(n);
-  $('#fx').innerHTML = `<div class="fx gfx open pup"><div class="rays r5 on"></div><h1>Nouvelle île\u00a0!</h1><div class="pcar"><i class="pth p${n}"></i><b>${PORTS[n][0]}</b></div><div class="pgot g3"><span><small>Attaque</small>${aIco(ileAtt(n))}<b>${ATT[ileAtt(n)].n}</b></span><span><small>Skill</small>${skIco(ileSk(n))}<b>${SKI[ileSk(n)].n}</b></span><span><small>Cadeau</small><i class="im i-perle"></i><b>${fmt(2 * MISE[n])}</b></span></div><button class="b bo" id="pok">En route\u00a0!</button></div>`;
+  $('#fx').innerHTML = `<div class="fx gfx open pup"><div class="rays r5 on"></div><h1>Nouvelle île\u00a0!</h1><div class="pcar"><i class="pth p${n}"></i><b>${PORTS[n][0]}</b></div><div class="pgot g3"><span><small>Attaque</small>${aIco(ileAtt(n))}<b>${ATT[ileAtt(n)].n} ×${LOT}</b></span><span><small>Skill</small>${skIco(ileSk(n))}<b>${SKI[ileSk(n)].n}</b></span><span><small>Cadeau</small><i class="im i-perle"></i><b>${fmt(2 * MISE[n])}</b></span></div><button class="b bo" id="pok">En route\u00a0!</button></div>`;
   play('rev5', .9); play('win', .7, 1, { delay: .3 }); vib([40, 40, 80, 40, 120]); burst(innerWidth / 2, innerHeight * .4, 50, 1.6);
   $('#pok').onclick = e => { e.stopPropagation(); play('tap'); ls('lc_fetei', ''); const q = PUP; PUP = null; if (q) setTimeout(q.ok, 0); $('#fx').innerHTML = ''; putPort(); const b = $('#app [data-k="again"]'); if (b) b.textContent = 'Rejouer'; }; return PUP.p;
 }
@@ -338,12 +340,13 @@ function portUp() { // montre l'île qui vient de s'ouvrir, une seule fois ; ren
 function emo(p, list, d = 300) { if (!p || !p.bot || !G || Math.random() < .3) return; const g = G; setTimeout(() => { const s = G === g && seatEl(p); if (!s || voling() || document.querySelector('.kx')) return; document.querySelectorAll('.emo').forEach(e => e.remove()); const r = s.getBoundingClientRect(), e = document.createElement('div'); e.className = 'emo'; e.textContent = rnd(list); e.style.left = Math.max(60, Math.min(innerWidth - 60, r.left + r.width / 2)) + 'px'; e.style.top = r.top + r.height * .56 + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 2100); }, d / SPD); }
 const EMO = { win: ['À moi\u00a0!', 'Haha\u00a0!', 'Merci bien', 'Yes\u00a0!'], hurt: ['Hé\u00a0!!', 'Ma carte\u00a0!', 'Oh non…', 'Grrr'], miss: ['Raté\u00a0!', 'Presque…', 'Mince\u00a0!'], pay: ['Aïe, cher', 'Ça pique…', 'Bon…'] };
 // la visite de l'accueil : une fois, après la première vraie partie (et à la fin du tutoriel revu par « ? »)
+const MALLE = () => `<svg viewBox="0 0 100 100"><path d="M10 46V30Q10 12 30 12H70Q90 12 90 30V46Z" fill="#E0A05A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 46H90V84Q90 90 84 90H16Q10 90 10 84Z" fill="#C97A36" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M26 13V89M74 13V89" stroke="${ZO}" stroke-width="13"/><path d="M26 15V87M74 15V87" stroke="#FFC928" stroke-width="5"/><rect x="39" y="37" width="22" height="24" rx="6" fill="#FFC928" stroke="${ZO}" stroke-width="5"/><path d="M50 46V53" stroke="${ZO}" stroke-width="6" stroke-linecap="round"/></svg>`;
 async function homeTour() {
   const vide = () => $('.home') && !G && !$('#modal').firstChild && !$('#fx').firstChild; if (ls('lc_acc') || !games() || NIV() < 4 || !vide()) return;
   let fin = 0; const n = 6, quit = () => { fin = 1; ls('lc_acc', '1'); }, pas = async (i, sel, t, x, o = {}) => { if (fin || !vide()) { fin = 1; return; } await spot(sel, t, `${x}<small>${i} sur ${n}</small>`, { btn: 'Suivant', quit, ...o }); };
   await pas(1, '.home .tch.per', 'Tes perles', 'Tu en mises à chaque partie. <b>Le 1er prend le plus gros du pot.</b>');
-  await pas(2, '.home .stepc[data-k="gifts"]', 'Cadeaux', `Chaque jour, une caisse avec <b>${PJOUR}\u00a0perles</b>. Plus de perles\u00a0? Reviens le lendemain.`);
-  await pas(3, '.home .stepc[data-k="atts"]', 'Attaques', '<b>Tu en emportes 2</b> par partie. Tes perles les améliorent.');
+  await pas(2, '.home .stepc[data-k="gifts"]', 'Cadeaux', `Chaque jour, une caisse avec <b>${PJO()}\u00a0perles</b>. Plus de perles\u00a0? Reviens le lendemain.`);
+  await pas(3, '.home .stepc[data-k="atts"]', 'Ta malle', `Tes attaques sont là\u00a0: ${attN('gull')}\u00a0Mouettes, ${attN('ink')}\u00a0Poulpes. <b>Quand elles s’épuisent, rachètes-en</b> avec tes perles.`);
   await pas(4, '.home .stepc[data-k="album"]', 'Album', 'Réunis 3\u00a0poissons pareils\u00a0: <b>tu gagnes leur carte.</b>');
   await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Chaque île débloque <b>une attaque et un skill</b>. Gagne 3\u00a0coupes, puis bats le patron.');
   if (fin) return; ls('lc_acc', '1'); if (NEUF[4]) ls('lc_nivu', '4'); // l'écran « Tout le jeu » ferait doublon
@@ -360,10 +363,10 @@ function home() {
     <div class="hrow"><button class="hero" data-k="look" aria-label="Habiller mon marin"><span class="bd">${layersEy(LOOK())}</span><u>${PEN(16)}</u></button></div>
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}${NIV() > 3 ? `<span class="nvo">${PORTS[ILE()][0]} · mise ${perle(MISE[ILE()])}</span>` : ''}</button>
-    ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im i-poulpe"></i>Attaques${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}<button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button>${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
+    ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im mdi">${MALLE()}</i>Malle${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}<button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button>${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
   if (ls('lc_fetei')) setTimeout(() => { if ($('.home') && !G && !$('#fx').firstChild) portUp().then(() => { if ($('.home') && !G) home(); }); }, 500);
   setTimeout(homeTour, 650);
-  ask().then(k => k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
+  ask().then(k => k === 'sans' ? (ls('lc_sans', 2), matchmaking()) : k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
 // ---------- tutoriel
@@ -418,6 +421,10 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
 const lessonSeen = () => { ls('lc_lecon', '1'); ls('lc_tip3_bougie', '1'); ls('lc_tirs', LTIRS); };
 let LTIRS = '', LBACK = false;
 function lessonOut() { lecOff(); lessonSeen(); clearFx(); document.getElementById('famx')?.remove(); closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; PICK = null; return LBACK ? home() : matchmaking(); }
+function sansAtt() { // vrai si on a proposé la malle
+  if (!games() || NIV() < 4 || attEq().length || (+ls('lc_sans') || 0) > 1 || PER() < APX.gull + MISE[0]) return false; ls('lc_sans', (+ls('lc_sans') || 0) + 1); home();
+  modal(`<h2>Ta malle est vide</h2><div class="shc" style="flex-direction:row;justify-content:center">${aIco('gull')}${aIco('ink')}</div><p>Prends des attaques avant de jouer.<br>3 pour <b>${perle(APX.gull)}</b></p><button class="b bo" data-k="atts">Ouvrir la malle</button><button class="b bi" data-k="sans">Jouer sans</button>`); return true;
+}
 const startPlay = () => !ls('lc_lecon') ? lesson() : matchmaking();
 const pop = async c => { const b = document.body.classList; b.add('v-' + c, 'n-' + c); play('ready', .7, 1.15); vib(15); await wt(520); b.remove('n-' + c); }, lecOff = () => { const b = document.body.classList; [...b].filter(c => c === 'lec' || c === 'lec1' || /^[vn]-/.test(c)).forEach(c => b.remove(c)); }; // un nouvel élément arrive à l'écran
 async function lesson(back = false) {
@@ -471,11 +478,11 @@ function giftEnd() { // appelé une fois par partie terminée
 }
 // ---------- la garde-robe : visage, chapeau, tenue, compagnon, accessoire, et une couleur pour chacun des trois premiers
 const GCN = ['D’origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir', 'Marron'];
-const RARE = [[131, 'Le Perroquet', 3, 1], [132, 'La Mouette', 3, 3], [133, 'Le Poulpe', 3, 4], [134, 'Le Perroquet d’or', 3, 5], [135, 'La Sardine', 4, 3], [136, 'L’Étoile de mer', 4, 4], [137, 'La Médaille', 4, 5], [138, 'La Fleur', 4, 6], [139, 'Tatouage pieuvre', 8, 5], [140, 'Tatouage pirate', 8, 6], [141, 'Tatouage baleine', 8, 7]];
-const SLOTS = [{ t: 'Visage', ix: 10, z: 0, l: ['Loïc', 'Moussa', 'Kenji', 'Maëlle', 'Awa', 'Mei'] }, { t: 'Barbier', ix: 0, z: 0, c: 5 }, { t: 'Chapeau', ix: 1, z: 1, c: 6, l: ['À ancre', 'Au poisson', 'À hameçon', 'Chapka', 'De paille', 'Capitaine'] }, { t: 'Tenue', ix: 2, z: 2, c: 7, l: ['Caban', 'Marinière', 'Salopette', 'Ciré', 'Gilet'] }, { t: 'Ami', ix: 3, o: 'k', l: ['Aucun', 'Perroquet', 'Crabe', 'Mouette', 'Poulpe', 'Doré'] }, { t: 'Objet', ix: 4, o: 'a', l: ['Aucun', 'Pipe', 'Boucle', 'Sardine', 'Étoile', 'Médaille', 'Fleur'] }, { t: 'Tatouage', o: 'd', ix: 8, l: ['Aucun', 'Ancre', 'Cœur', 'Sirène', 'Boussole', 'Pieuvre', 'Pirate', 'Baleine'] }], SIX = t => SLOTS[t].ix, BARB = [[[6, 'Rasé'], [4, 'Moustache'], [5, 'Bouc'], [10, 'Favoris'], [2, 'Courte'], [3, 'Longue'], [0, 'Tressée']], [[1, 'Nattes'], [7, 'Carré'], [8, 'Boucles'], [9, 'Longs']]], tete = (c, p) => { const o = [...c]; if (p > 2 !== c[10] > 2) o[0] = p > 2 ? [1, 8, 7][p % 3] : 6; o[10] = p; return o; };
+const RARE = [[131, 'Le Perroquet', 3, 1], [132, 'La Mouette', 3, 3], [133, 'Le Poulpe', 3, 4], [134, 'Le Perroquet d’or', 3, 5], [135, 'La Sardine', 4, 3], [136, 'L’Étoile de mer', 4, 4], [137, 'La Médaille', 4, 5], [138, 'La Fleur', 4, 6], [139, 'Tatouage pieuvre', 8, 5], [140, 'Tatouage pirate', 8, 6], [141, 'Tatouage baleine', 8, 7], [142, 'La Couronne', 1, 6, 10000], [143, 'Le Dragon des mers', 3, 6, 25000], [144, 'La Salle de nacre', 0, 0, 50000]], RARN = RARE.filter(r => !r[4]); // le prestige ne se gagne jamais au hasard
+const SLOTS = [{ t: 'Visage', ix: 10, z: 0, l: ['Loïc', 'Moussa', 'Kenji', 'Maëlle', 'Awa', 'Mei'] }, { t: 'Barbier', ix: 0, z: 0, c: 5 }, { t: 'Chapeau', ix: 1, z: 1, c: 6, l: ['À ancre', 'Au poisson', 'À hameçon', 'Chapka', 'De paille', 'Capitaine', 'Couronne'] }, { t: 'Tenue', ix: 2, z: 2, c: 7, l: ['Caban', 'Marinière', 'Salopette', 'Ciré', 'Gilet'] }, { t: 'Ami', ix: 3, o: 'k', l: ['Aucun', 'Perroquet', 'Crabe', 'Mouette', 'Poulpe', 'Doré', 'Dragon'] }, { t: 'Objet', ix: 4, o: 'a', l: ['Aucun', 'Pipe', 'Boucle', 'Sardine', 'Étoile', 'Médaille', 'Fleur'] }, { t: 'Tatouage', o: 'd', ix: 8, l: ['Aucun', 'Ancre', 'Cœur', 'Sirène', 'Boussole', 'Pieuvre', 'Pirate', 'Baleine'] }], SIX = t => SLOTS[t].ix, BARB = [[[6, 'Rasé'], [4, 'Moustache'], [5, 'Bouc'], [10, 'Favoris'], [2, 'Courte'], [3, 'Longue'], [0, 'Tressée']], [[1, 'Nattes'], [7, 'Carré'], [8, 'Boucles'], [9, 'Longs']]], tete = (c, p) => { const o = [...c]; if (p > 2 !== c[10] > 2) o[0] = p > 2 ? [1, 8, 7][p % 3] : 6; o[10] = p; return o; };
 const LOOK0 = 'L:2.2.2.0.0.0.0.0.1.0.0', OLDL = { 120: '0.0.0.0.0.0.0.0', 121: '1.1.1.0.0.0.0.0', 122: '2.2.2.0.0.0.0.0', 123: '3.3.3.0.0.0.0.0', 124: '4.4.4.0.0.0.0.0', 125: '1.1.1.0.0.0.5.0', 126: '2.2.2.0.0.0.6.0', 127: '0.0.0.0.0.0.4.4', 128: '1.1.1.0.0.0.3.0', 129: '3.3.3.0.0.0.6.0', 130: '2.2.2.0.0.0.1.0', 138: '4.4.4.0.0.0.0.6' };
 const LOOK = () => { const v = ls('lc_look') || ''; if (/^L:\d+(\.\d+){10}$/.test(v)) return v; const o = OLDL[(v.match(/^L:(1\d\d)/) || [])[1]]; let w = /^L:\d+(\.\d+){7,9}$/.test(v) ? v : o ? 'L:' + o : LOOK0; const n = w.split('.').length; if (n < 11) w += ['.1.0', '.0', ''][n - 8] + (w.slice(2, 4) === '1.' ? '.3' : '.0'); ls('lc_look', w); return w; };
-const lockOf = (slot, i) => { const r = RARE.find(x => x[2] === slot && x[3] === i); return r && !hasRare(r[0]) ? r : null; };
+const lockOf = (slot, i) => { const r = RARE.find(x => x[2] === slot && x[3] === i && x[0] !== 144); return r && !hasRare(r[0]) ? r : null; };
 // ---------- les marins : dessin animé, trait épais, couleurs à plat. Tout est tracé ici, sans image.
 const GTEINT = [null, [226, 52, 58], [244, 128, 36], [250, 200, 48], [52, 172, 86], [35, 170, 158], [46, 111, 216], [124, 78, 208], [245, 126, 178], [250, 248, 243], [58, 54, 78], [146, 88, 52]];
 const ZO = '#1B1430', zc = i => i ? `rgb(${GTEINT[i]})` : '';
@@ -494,7 +501,8 @@ const ZK = [ '', // amis, les pattes en 0,0
   () => zl('M-44-26L-66-6M-50-14L-60 8M44-26L66-6M50-14L60 8', 9) + zl('M-40-50Q-66-60-60-84M40-50Q66-60 60-84', 14) + zp('M-60-82Q-92-92-84-124L-64-108L-52-126Q-34-98-60-82Z', '#F2553C', 8) + zp('M60-82Q92-92 84-124L64-108L52-126Q34-98 60-82Z', '#F2553C', 8) + zl('M-16-62V-84M16-62V-84', 9) + zp('M-56-34Q-56-70 0-70Q56-70 56-34Q56-2 0-2Q-56-2-56-34Z', '#F2553C', 9) + ze(-17, -90, 14, 15, '#fff', 7) + ze(17, -90, 14, 15, '#fff', 7) + ze(-14, -88, 6, 7, ZO, 0) + ze(14, -88, 6, 7, ZO, 0) + zl('M-16-30Q0-18 16-30', 7),
   () => zp('M-34-64Q-34-134 8-136Q48-134 46-84Q80-60 84-22Q40 4-6-6Q-36-20-34-64Z', '#fff', 9) + zp('M12-70Q60-72 86-20Q44-14 18-32Q4-50 12-70Z', '#B9C3D9', 8) + ze(-6, -102, 13, 15, '#fff', 7) + ze(-9, -100, 6, 7, ZO, 0) + zp('M-32-98Q-66-94-70-76Q-46-72-26-80Z', '#FFB21F', 8) + zl('M2-4V8M22-4V8', 8, '#F08A24'),
   () => zp('M-50 2Q-64-22-46-34Q-60-128 0-130Q60-128 46-34Q64-22 50 2Q38 8 32-8Q22 10 8-4Q0 8-8-4Q-22 10-32-8Q-38 8-50 2Z', '#A264E8', 9) + ze(-18, -72, 15, 18, '#fff', 7) + ze(18, -72, 15, 18, '#fff', 7) + ze(-15, -69, 7, 8, ZO, 0) + ze(15, -69, 7, 8, ZO, 0) + zl('M-9-42Q0-34 9-42', 7) + ze(-14, -112, 9, 6, '#C99AFB', 0),
-  () => ZK[1]('#FFC928', '#F08A24', '#FFF3C4') + zp('M-36-150L-40-178L-20-164L0-186L16-164L36-176L32-150Z', '#FFE27A', 7)];
+  () => ZK[1]('#FFC928', '#F08A24', '#FFF3C4') + zp('M-36-150L-40-178L-20-164L0-186L16-164L36-176L32-150Z', '#FFE27A', 7),
+  () => zp('M30-20Q78-14 84-52Q88-80 66-84Q74-60 54-54Q40-52 30-62Z', '#17B59B', 9) + zp('M66-84L58-104L80-98L98-108L92-86Z', '#FFC928', 7) + zp('M34-96Q76-140 88-104Q74-104 72-90Q60-92 56-78Q46-80 38-66Z', '#FF7A59', 8) + zp('M-36 0Q-52-40-34-78Q-50-140 6-144Q56-142 50-96Q46-76 36-66Q50-30 34 0Z', '#22D3B0', 9) + zp('M-22 0Q-32-36-16-62Q6-54 16-60Q26-28 18 0Z', '#FFF0B8', 7) + zl('M-22-20H18M-24-38H20', 5, ZO, 'opacity=".3"') + zp('M-30-134L-40-172L-12-148ZM16-146L34-178L42-136Z', '#FFC928', 7) + zp('M-52-92Q-70-88-66-72Q-40-58-8-72Q-14-92-52-92Z', '#7FF0D8', 8) + ze(-50, -82, 4, 4, ZO, 0) + ze(-14, -108, 14, 16, '#fff', 7) + ze(-18, -106, 6, 7, ZO, 0) + ze(24, -110, 12, 14, '#fff', 7) + ze(20, -108, 5, 6, ZO, 0) + zl('M-22 0V8M-6 2V9M12 2V9M26 0V8', 8, '#FFC928')];
 const ZOB = ['', // objets
   () => zl('M-6-2Q36 6 52 26', 15) + zl('M-6-2Q36 6 52 26', 6, '#7A4426') + zp('M34 14H84V44Q82 64 60 64Q36 64 34 44Z', '#A35C2E', 8) + ze(59, 14, 25, 8, '#4A2413', 7) + `<g class="zsm" fill="#fff" opacity=".8"><circle cx="68" cy="-12" r="8"/><circle cx="86" cy="-30" r="11"/></g>`,
   () => `<circle r="15" fill="none" stroke="${ZO}" stroke-width="15"/><circle r="15" fill="none" stroke="#FFC928" stroke-width="7"/>`,
@@ -514,6 +522,7 @@ function zHat(c, col) {
     + zp('M130 250Q112 58 324 48Q536 58 518 250Z', f) + zs('M424 66Q530 104 518 250H462Q486 140 424 66Z') + zp('M126 204Q118 168 156 166Q180 140 214 156Q242 134 276 150Q306 132 338 148Q370 132 400 152Q432 136 458 156Q500 146 516 172Q540 196 522 226Q534 262 500 274Q470 294 436 278Q404 290 374 274Q344 286 312 274Q280 288 250 274Q216 292 186 276Q148 292 132 264Q108 240 126 204Z', '#FFF3DC') + zl('M190 206Q202 196 214 206M292 236Q304 226 316 236M420 206Q432 196 444 206M376 244Q386 236 396 244', 7, '#D9C6A2');
   if (c === 4) return zp('M102 292Q150 214 186 210Q194 62 324 58Q454 62 462 210Q498 214 546 292Q556 322 516 310Q324 240 132 310Q92 322 102 292Z', f) + zs('M404 76Q458 118 462 210Q498 214 546 292Q548 314 520 309Q456 276 410 266Q440 160 404 76Z') + zl('M214 142L246 116M232 168L280 130M392 118L424 146M378 134L418 172M158 262L184 246M470 254L496 270', 7, ZO, 'opacity=".2"') + zp('M186 206Q324 172 462 206L465 238Q324 198 183 238Z', col === 1 ? '#FFF3DC' : '#E5484D');
   if (c === 5) return zp('M132 228Q116 146 208 112Q324 72 440 112Q532 146 516 228Q324 184 132 228Z', '#fff') + zs('M432 110Q532 146 516 228L464 218Q490 158 432 110Z', .13) + zp('M142 218Q324 172 506 218L502 266Q324 222 146 266Z', f) + zp('M168 260Q324 214 480 260Q494 300 440 298Q324 260 208 298Q154 300 168 260Z', '#241B45') + zg(324, 206, 1.05, zAnc(ZO, 17) + zAnc('#FFC928', 8));
+  if (c === 6) return zp('M146 250L112 88L222 158L324 40L426 158L536 88L502 250Q324 206 146 250Z', '#FFC928') + zs('M426 158L536 88L502 250L440 236Z') + zn('M170 236L148 134L214 178Z', '#FFF3B0', .8) + ze(112, 84, 21, 21, '#F2453C', 9) + ze(324, 38, 25, 25, '#EFE6FF', 9) + ze(536, 84, 21, 21, '#F2453C', 9) + zp('M140 226Q324 180 508 226L514 286Q324 240 134 286Z', '#F0A01E') + ze(324, 226, 24, 21, '#2E8BF0', 8) + ze(222, 236, 16, 15, '#46D97F', 7) + ze(426, 236, 16, 15, '#46D97F', 7);
   const pom = c === 1, top = c === 2 ? 'M162 262Q158 96 324 90Q490 96 486 262Z' : c === 0 ? 'M160 262Q148 84 300 56Q392 32 430 80Q492 130 488 262Z' : 'M160 262Q150 62 324 54Q498 62 488 262Z';
   return zp(top, f) + zs(c === 2 ? 'M408 108Q492 140 484 256L432 254Q446 160 408 108Z' : 'M404 74Q494 112 484 256L430 254Q448 142 404 74Z') + (c === 2 ? '' : zl('M236 112Q216 150 214 190M324 96V178', 7, ZO, 'opacity=".16"')) + zp('M140 214Q324 172 508 214Q526 220 526 244L522 284Q520 302 500 298Q324 262 148 298Q128 302 126 284L122 244Q122 220 140 214Z', f) + zn('M140 214Q324 172 508 214Q526 220 526 244L522 284Q520 302 500 298Q324 262 148 298Q128 302 126 284L122 244Q122 220 140 214Z', '#fff', .13) + zl('M184 222L180 272M236 210L234 262M412 210L414 262M464 222L468 272', 7, ZO, 'opacity=".22"')
     + (pom ? ze(324, 48, 38, 35, '#FFF6E5') + zg(324, 236, .92, zFsh('#FFC928', 9)) : c === 0 ? zg(324, 236, 1, zAnc(ZO, 18) + zAnc('#FFD23F', 8)) : zg(324, 236, 1, zl('M8-32V12Q6 32-12 28Q-26 22-22 4L-32 10', 17) + zl('M8-32V12Q6 32-12 28Q-26 22-22 4L-32 10', 7, '#FFD23F')));
@@ -592,7 +601,7 @@ function gLook(key, mini, vif) {
   let id = GKEYS.get(key); if (!id) { id = 'k' + GKEYS.size; GKEYS.set(key, id); GSTY.sheet.insertRule(`.mz.${id}{background-image:${zURI(zMarin(key, 0, id))}}`); GSTY.sheet.insertRule(`.mb.${id}{background-image:${zURI(zMarin(key, 0, id, 1))}}`); }
   const n = +id.slice(1); return `<i class="im mz ${id}"></i>${mini ? '' : `<i class="im mb ${id}" style="animation-duration:${(3.7 + n % 5 * .55).toFixed(2)}s;animation-delay:${(-performance.now() / 1000 - n * 1.3).toFixed(2)}s"></i>`}`;
 }
-{ const ic = (n, h, b) => GSTY.sheet.insertRule(`.ob-${n}{background-image:${zURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b}">${h}</svg>`)}}`); for (let i = 1; i < 6; i++) ic('k' + i, ZK[i](), i === 5 ? '-104 -196 208 208' : '-100 -166 200 200'); for (let i = 1; i < 7; i++) ic('a' + i, ZOB[i](), ['', '-22 -86 160 160', '-30 -30 60 60', '-84 -84 168 168', '-56 -56 112 112', '-58 -62 116 116', '-56 -56 112 112'][i]); for (let i = 1; i < 8; i++) ic('d' + i, ZTT[i](), '-58 -58 116 116'); }
+{ const ic = (n, h, b) => GSTY.sheet.insertRule(`.ob-${n}{background-image:${zURI(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b}">${h}</svg>`)}}`); for (let i = 1; i < 7; i++) ic('k' + i, ZK[i](), i > 4 ? '-104 -196 208 208' : '-100 -166 200 200'); ic('h6', zHat(6, 0), '94 10 460 330'); for (let i = 1; i < 7; i++) ic('a' + i, ZOB[i](), ['', '-22 -86 160 160', '-30 -30 60 60', '-84 -84 168 168', '-56 -56 112 112', '-58 -62 116 116', '-56 -56 112 112'][i]); for (let i = 1; i < 8; i++) ic('d' + i, ZTT[i](), '-58 -58 116 116'); }
 let DECOR = () => {};
 // ---------- tout le jeu en dessin animé : poissons, logo, objets et décors sont tracés ici, puis servis comme des images
 {
@@ -762,8 +771,9 @@ const sansP = d => d.replace(/<!--m-->.*?<!--\/m-->/gs, ''); pose('#scene.i-bg',
     [{ '#2F7F9E': '#C26A4C', '#23647F': '#94452F', '#4A9BB8': '#DB8C68', '#1E5A86': '#7A2F48', '#8ED4FF': '#FFB062', '#2A9BE6': '#D9596B', '#8FD8FF': '#FFC08A', '#7FD08C': '#8E4F8C', '#2468CE': '#A53A56', '#5B9BF0': '#D66E80' }, '#5B2A4A'],
     [{ '#2F7F9E': '#4A3F96', '#23647F': '#332A70', '#4A9BB8': '#6A5CC0', '#1E5A86': '#1A1650', '#8ED4FF': '#1B2160', '#2A9BE6': '#1C3A8A', '#8FD8FF': '#6C8BE8', '#7FD08C': '#222B6B', '#2468CE': '#5A35A8', '#5B9BF0': '#8B66DA' }, '#1C1A52'],
     [{ '#2F7F9E': '#8CCBEA', '#23647F': '#64A9CE', '#4A9BB8': '#C2E8F8', '#1E5A86': '#2F78A8', '#8ED4FF': '#D8F6FF', '#2A9BE6': '#3C9ED8', '#7FD08C': '#F4FCFF', '#2468CE': '#2B86C2', '#5B9BF0': '#7CC4EC', '#D08A3E': '#EAF7FF' }, '#335F8C'],
-    [{ '#2F7F9E': '#E0A62E', '#23647F': '#B57C14', '#4A9BB8': '#F6CB5C', '#1E5A86': '#8A4A12', '#2468CE': '#B3202F', '#5B9BF0': '#E0525E' }, '#6B3E14']];
-  const mis = {}; DECOR = n => { if (!n || mis[n]) return; mis[n] = 1; const [d, c] = V[n]; pose(`body.po${n} #scene.i-bg`, [780, 1690, doux(sansP(d), c)]); pose(`.pth.p${n}`, [780, 1690, doux(d, c)]); const [m, k] = H[n]; pose(`body.po${n} #hall .hb`, [1080, 2340, doux(sw(salle, m), k)]); };
+    [{ '#2F7F9E': '#E0A62E', '#23647F': '#B57C14', '#4A9BB8': '#F6CB5C', '#1E5A86': '#8A4A12', '#2468CE': '#B3202F', '#5B9BF0': '#E0525E' }, '#6B3E14'],
+    [{ '#2F7F9E': '#CDB8F6', '#23647F': '#A88BE8', '#4A9BB8': '#F1E8FF', '#1E5A86': '#5A3BB0', '#8ED4FF': '#FFE3F4', '#2A9BE6': '#FF9FCB', '#8FD8FF': '#FFF0FA', '#7FD08C': '#FFD0E6', '#2468CE': '#6B49C4', '#5B9BF0': '#A98BF0', '#D08A3E': '#F3E9FF' }, '#6A4FB0']];
+  const mis = {}; DECOR = n => { if (!n || mis[n]) return; mis[n] = 1; if (n === 6) { const [m, k] = H[6]; const im = [1080, 2340, doux(sw(salle, m), k)]; pose('body.salon.salon #hall .hb', im); pose('.salb', im); return; } const [d, c] = V[n]; pose(`body.po${n} #scene.i-bg`, [780, 1690, doux(sansP(d), c)]); pose(`.pth.p${n}`, [780, 1690, doux(d, c)]); const [m, k] = H[n]; pose(`body.po${n} #hall .hb`, [1080, 2340, doux(sw(salle, m), k)]); };
   pose('.pth.p0', [780, 1690, doux(port, '#46568A')]);
   { // les mêmes poissons, mais vivants : ils frétillent, battent de la queue et clignent des yeux
     let n = 0; const pv = (x, y, s, c, r, b) => { n++; const st = 'stroke="currentColor" stroke-width="9" stroke-linejoin="round"', u = (n * 37) % 100 / 100; return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><g class="f${b ? ' ton' : ''}" style="--d:${(3.4 + u * 4).toFixed(2)}s;--q:${(.5 + u * .5).toFixed(2)}s;--o:${(3 + u * 3).toFixed(2)}s;--r:-${(n * 1.37 % 7).toFixed(2)}s"><g class="q"><path d="M20 0L52-24L46 0L52 24Z" fill="${c}" ${st}/></g><path d="M-46 0Q-12-34 28-6Q34 0 28 6Q-12 34-46 0Z" fill="${c}" ${st}/><path d="M-40 4Q-10 28 26 5Q-10 12-40 4Z" fill="#fff" opacity=".75"/><g class="o"><ellipse cx="-24" cy="-5" rx="6.500" ry="7.500" fill="#fff"/><ellipse cx="-25" cy="-5" rx="3.200" ry="4.200" fill="#1B1430"/></g></g></g>`; };
@@ -773,26 +783,28 @@ const sansP = d => d.replace(/<!--m-->.*?<!--\/m-->/gs, ''); pose('#scene.i-bg',
  pose('#hall .hb', [1080, 2340, doux(salle, '#2C4A78')]); pose('.fx.sea.i-ubg', [720, 1560, doux(fond, '#24407C')]);
 }
 const layers = key => gLook(/^L:\d+(\.\d+){7,10}$/.test(key) ? key : LOOK0), layersEy = key => gLook(/^L:\d+(\.\d+){7,10}$/.test(key) ? key : LOOK0, 0, 1);
-const objHTML = r => `<i class="im ob-${{ 3: 'k', 4: 'a', 8: 'd' }[r[2]]}${r[3]}"></i>`;
+const objHTML = r => r[0] === 144 ? '<i class="sal"></i>' : `<i class="im ob-${{ 1: 'h', 3: 'k', 4: 'a', 8: 'd' }[r[2]]}${r[3]}"></i>`;
 const wear = id => { const c = LOOK().slice(2).split('.'), r = RARE.find(x => x[0] === id); c[r[2]] = r[3]; return 'L:' + c.join('.'); };
 const HARP_N = 3, RARE_N = 5, rares = () => (ls('lc_rare') || '').split(',').map(Number).filter(i => RARE.some(r => r[0] === i)), hasRare = id => rares().includes(id), games = () => +ls('lc_ng') || 0, bonusHarp = () => +ls('lc_hb') || 0;
-function winRare() { const m = RARE.filter(r => !hasRare(r[0])); if (!m.length) return null; const r = rnd(m); ls('lc_rare', [...rares(), r[0]].join(',')); return r; }
-function rareModal(r) { play('rev5', .9); vib([40, 40, 80, 40, 120]); modal(`<div class="rwin"><div class="rays r5 on"></div><span class="rbig">${objHTML(r)}</span></div><h2>${r[1]}\u00a0!</h2><p>Accessoire <b>${rares().length} sur ${RARE.length}</b></p><button class="b bo" data-k="wear${r[0]}">Porter</button><button class="b bi" data-k="close">Plus tard</button>`); }
+function winRare() { const m = RARN.filter(r => !hasRare(r[0])); if (!m.length) return null; const r = rnd(m); ls('lc_rare', [...rares(), r[0]].join(',')); return r; }
+function rareModal(r) { play('rev5', .9); vib([40, 40, 80, 40, 120]); modal(`<div class="rwin"><div class="rays r5 on"></div><span class="rbig">${objHTML(r)}</span></div><h2>${r[1]}\u00a0!</h2><p>Accessoire <b>${RARN.filter(x => hasRare(x[0])).length} sur ${RARN.length}</b></p><button class="b bo" data-k="wear${r[0]}">Porter</button><button class="b bi" data-k="close">Plus tard</button>`); }
 function giftSheet(msg = '') {
-  const n = games(), day = dayReady(), a = n % HARP_N, b = n % RARE_N, own = rares(), all = own.length === RARE.length, hb = bonusHarp(), bar = (v, m) => `<span class="gbar"><i style="width:${v / m * 100}%"></i><b>${v}/${m}</b></span>`, nx = RARE.find(r => !own.includes(r[0]));
-  modal(`<h2>Cadeaux</h2><div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div><div class="gl2"><button class="grow ${day ? 'on' : ''}" ${day ? 'data-k="day"' : 'disabled'}><i class="im i-caisse"></i><span><b>Caisse du jour</b><small>${day ? `${PJOUR} perles et une surprise\u00a0!` : `Reviens dans ${minuit()}`}</small></span></button>
+  const n = games(), day = dayReady(), a = n % HARP_N, b = n % RARE_N, own = rares(), all = RARN.every(r => own.includes(r[0])), hb = bonusHarp(), bar = (v, m) => `<span class="gbar"><i style="width:${v / m * 100}%"></i><b>${v}/${m}</b></span>`, nx = RARE.find(r => !own.includes(r[0]));
+  modal(`<h2>Cadeaux</h2><div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div><div class="gl2"><button class="grow ${day ? 'on' : ''}" ${day ? 'data-k="day"' : 'disabled'}><i class="im i-caisse"></i><span><b>Caisse du jour</b><small>${day ? 'Perles, attaques et skin\u00a0!' : `Reviens dans ${minuit()}`}</small></span></button>
     <div class="grow"><i class="im i-iharp"></i><span><b>${hb ? 'Harpon offert\u00a0: prêt\u00a0!' : 'Harpon offert'}</b>${bar(a, HARP_N)}</span></div>
     ${all ? '' : `<button class="grow" data-k="racc"><span class="gth gto" style="display:grid;place-items:center;font:400 2.1rem 'Titan One',sans-serif;color:#7A4A1E">?</span><span><b>Accessoire surprise</b><small>${perle(300)}</small></span></button>`}</div>
-    <div class="grr gr8">${RARE.map(r => `<span class="${own.includes(r[0]) ? '' : 'no'}" title="${r[1]}">${objHTML(r)}</span>`).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
+    <div class="sh3">Prestige<small>Pour frimer</small></div><div class="pres">${RARE.filter(r => r[4]).map(r => { const o = own.includes(r[0]), on = r[0] === 144 && ls('lc_salle') === '1'; return `<div class="shr ${o ? 'on' : ''}"><span class="pim">${objHTML(r)}</span><span><b>${r[1]}</b></span>${o ? `<button class="shb bleu" data-k="${r[0] === 144 ? 'salle' : 'wear' + r[0]}">${on ? 'Retirer' : r[0] === 144 ? 'Installer' : 'Porter'}</button>` : `<button class="shb" data-k="voir-${r[0]}">${perle(r[4])}</button>`}</div>`; }).join('')}</div>
+    <div class="grr gr8">${RARN.map(r => `<span class="${own.includes(r[0]) ? '' : 'no'}" title="${r[1]}">${objHTML(r)}</span>`).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
 }
 // caisse du jour : trois coups, elle éclate, un accessoire ou un harpon en sort
 async function dayCrate() {
   clearFx(); closeModal(); const s = ls('lc_day') === TODAY(-1) ? (+ls('lc_dstk') || 0) + 1 : 1; ls('lc_day', TODAY()); ls('lc_dstk', s); const token = ++MM;
-  const left = RARE.some(r => !hasRare(r[0])), r = left && Math.random() < Math.min(.85, .55 + .06 * (s - 1)) ? winRare() : null; if (!r) ls('lc_hb', bonusHarp() + 1); ls('lc_xp', XP() + 60); perAdd(PJOUR);
+  const reste = RARN.some(r => !hasRare(r[0])), mo = reste ? (+ls('lc_mor') || 0) + 1 : 0, r = mo >= 3 ? winRare() : null; ls('lc_mor', mo % 3); // un bout de skin par jour, le skin entier au 3e
+  const es = rnd(ATK.filter(k => ATT[k].at <= PORT() + 1)), pj = PJO() + (reste ? 0 : 100); malAdd(es, LOT); ls('lc_xp', XP() + 60); perAdd(pj); // une attaque de son île, ou de la suivante pour y goûter
   $('#fx').innerHTML = `<div class="fx gfx"><div class="rays r5"></div><h1>${s > 1 ? `Caisse du jour · jour ${s}` : 'Caisse du jour'}</h1><button class="gcr" data-k="hit" aria-label="Ouvrir la caisse"><i class="im i-caisse"></i></button><b class="ghint">Frappe la caisse\u00a0!</b></div>`; play('crate'); vib(20);
   for (let i = 0; i < 3; i++) { await ask(); if (token !== MM || !$('.gcr')) return; const e = $('.gcr'), q = e.getBoundingClientRect(); play('gavel', .6, 1 + i * .18); vib(18 + i * 14); burst(q.left + q.width / 2, q.top + q.height * .4, 8 + i * 6, .8 + i * .2); if (!REDUCE()) e.animate([{ transform: 'none' }, { transform: `scale(${1.1 + i * .05},${.86 - i * .04}) rotate(${i % 2 ? 5 : -5}deg)`, offset: .3 }, { transform: 'scale(.95,1.08)', offset: .6 }, { transform: 'none' }], { duration: 260 }); await new Promise(o => setTimeout(o, 130)); }
   play(r ? 'rev5' : 'rev3', .9); vib([40, 40, 110]); burst(innerWidth / 2, innerHeight * .45, 44, 1.7);
-  $('#fx').innerHTML = `<div class="fx gfx open"><div class="rays r5 on"></div><h1>${r ? r[1] : 'Harpon offert'}\u00a0!</h1><span class="gwin">${r ? objHTML(r) : '<i class="im i-iharp"></i>'}</span><b class="ghint">${perle(PJOUR)} perles, et ${r ? 'un accessoire' : 'un vol de plus'}</b><div class="gbt">${r ? '<button class="b bo" data-k="gwear">Porter</button>' : ''}<button class="b ${r ? 'bi' : 'bo'}" data-k="gok">${r ? 'Plus tard' : 'Super'}</button></div></div>`;
+  $('#fx').innerHTML = `<div class="fx gfx open"><div class="rays r5 on"></div><h1>${r ? r[1] + '\u00a0!' : 'Dans ta caisse'}</h1>${r ? `<span class="gwin">${objHTML(r)}</span>` : ''}<div class="pgot g3"><span><small>Perles</small><i class="im i-perle"></i><b>+${fmt(pj)}</b></span><span><small>Attaque</small>${aIco(es)}<b>${ATT[es].n} ×${LOT}</b></span>${reste ? `<span><small>Skin</small><i class="im i-caisse"></i><b>${r ? 'Gagné\u00a0!' : mo + '\u00a0/\u00a03'}</b></span>` : ''}</div><div class="gbt">${r ? '<button class="b bo" data-k="gwear">Porter</button>' : ''}<button class="b ${r ? 'bi' : 'bo'}" data-k="gok">${r ? 'Plus tard' : 'Super'}</button></div></div>`;
   let k; do { k = await ask(); if (token !== MM) return; } while (k !== 'gwear' && k !== 'gok'); if (k === 'gwear') { ls('lc_look', wear(r[0])); play('got'); } home();
 }
 const randLook = () => { const p = n => Math.floor(Math.random() * n), free = (sl, n) => { const l = Array.from({ length: n }, (_, i) => i).filter(i => !lockOf(sl, i)); return rnd(l); }; const q = p(6); return 'L:' + [rnd(BARB[q > 2 ? 1 : 0])[0], p(6), p(5), free(3, 6), free(4, 7), Math.random() < .5 ? 0 : 1 + p(11), Math.random() < .3 ? 0 : 1 + p(11), Math.random() < .3 ? 0 : 1 + p(11), free(8, 8), 0, q].join('.'); };
@@ -802,7 +814,7 @@ async function lookEdit() {
   const key = () => 'L:' + cur.join('.'), save = () => ls('lc_look', key());
   const big = () => { const b = $('#lkbig'); b.innerHTML = layersEy(key()); if (!REDUCE()) b.animate([{ transform: 'none' }, { transform: 'scale(1.06,.94)', offset: .25 }, { transform: 'scale(.97,1.04)', offset: .55 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); };
   const grid = () => { const s = SLOTS[lkTab], bb = lkTab === 1 && BARB[cur[10] > 2 ? 1 : 0], val = i => bb ? bb[i][0] : i; $('#lkgrid').className = 'lkg' + (lkTab ? lkTab === 1 ? ' lk4' : '' : ' lk3'); $('#lkgrid').style.marginTop = lkTab ? '' : '14px'; $('#lkcol').style.display = lkTab ? '' : 'none';
-    $('#lkgrid').innerHTML = (bb ? bb.map(x => x[1]) : s.l).map((n, i) => { const no = lockOf(SIX(lkTab), i); let c = [...cur]; if (lkTab) c[SIX(lkTab)] = val(i); else c = tete(cur, i); return `<button class="lki ${cur[SIX(lkTab)] === val(i) ? 'on' : ''} ${no ? 'lock' : ''}" data-k="i${i}" aria-pressed="${cur[SIX(lkTab)] === val(i)}"><span class="th ${s.o ? 'tho' : 't' + s.z}">${s.o ? (i ? `<i class="im ob-${s.o}${i}"></i>` : '<b class="nob"></b>') : gLook('L:' + c.join('.'), 1)}</span>${no ? '<span class="lk1">' + perle(ACP) + '</span>' : ''}${n}</button>`; }).join('');
+    $('#lkgrid').innerHTML = (bb ? bb.map(x => x[1]) : s.l).map((n, i) => { const no = lockOf(SIX(lkTab), i); let c = [...cur]; if (lkTab) c[SIX(lkTab)] = val(i); else c = tete(cur, i); return `<button class="lki ${cur[SIX(lkTab)] === val(i) ? 'on' : ''} ${no ? 'lock' : ''}" data-k="i${i}" aria-pressed="${cur[SIX(lkTab)] === val(i)}"><span class="th ${s.o ? 'tho' : 't' + s.z}">${s.o ? (i ? `<i class="im ob-${s.o}${i}"></i>` : '<b class="nob"></b>') : gLook('L:' + c.join('.'), 1)}</span>${no ? '<span class="lk1">' + perle(no[4] || ACP) + '</span>' : ''}${n}</button>`; }).join('');
     $('#lkcol').innerHTML = lkTab === 1 && cur[0] === 6 ? '<span class="lkh">Rasé de près\u00a0!</span>' : s.c ? GTEINT.map((c, i) => `<button class="lkd ${cur[s.c] === i ? 'on' : ''}" data-k="q${i}" aria-label="${GCN[i]}" style="${c ? `--c:rgb(${c})` : ''}">${c ? '' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101A33" stroke-width="3.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.6h4.6"/></svg>'}</button>`).join('') : `<span class="lkh">${s.l && s.l.some((_, i) => lockOf(SIX(lkTab), i)) ? 'Achète-les, ou gagne-les en cadeau' : ''}</span>`;
     document.querySelectorAll('.lkt button').forEach((b, i) => { b.classList.toggle('on', i === lkTab); b.setAttribute('aria-pressed', i === lkTab); }); };
   $('#app').innerHTML = `<div class="lk"><div class="lktop"><button class="ic" data-k="ok" aria-label="Retour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="me-chip lkn" data-k="nm">${NAME()} <u>changer</u></button>
@@ -841,7 +853,7 @@ function makeOpp(taken) {
   return { id: name, name, av: loupLook(taken, ELLES.test(name)), style: rnd(STYLES), lv };
 }
 async function matchmaking(keep = []) {
-  ileRet(); if (games() && PER() < MISE[ILE()]) return ileBas() < 0 ? demain() : tropCher();
+  if (sansAtt()) return; ileRet(); if (games() && PER() < MISE[ILE()]) return ileBas() < 0 ? demain() : tropCher();
   putPort(); stage(false); room(); const token = ++MM; closeModal(); $('#fx').innerHTML = ''; const seats = [...keep], a = alb();
   { const b = bossNow(), i = seats.findIndex(s => s.boss); if (i >= 0) seats.splice(i, 1); if (b) seats.splice(0, seats.length > 2 ? 1 : 0, b); keep = seats.slice(0, i >= 0 || !b ? seats.length : 0); if (b && i < 0) seats.splice(1); }
   while (seats.length < 3) seats.push(makeOpp([...seats.map(s => s.name), ...seats.map(s => s.av)]));
@@ -866,10 +878,10 @@ function newGame(opps, run = true) {
   const deck = makeDeck();
   const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...depot(r, bot && run)], dep: depot(r, bot && run), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
   const num = shuffle(deck.map((_, i) => i + 1)); const niv = run ? NIV() : 4; G = { niv, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
-  G.eq = run ? attEq() : ['gull', 'ink']; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? (run ? attLv(k) : 1) : 0;
+  G.vrai = run && games() > 0; G.eq = G.vrai ? attEq() : ['gull', 'ink']; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? 1 : 0; // la première partie n'entame pas la malle
   if (run && niv > 3) { const k = skNow(), l = skLv(k), me = G.players[0]; G.sk = k; G.skl = l; if (k === 'harp') me.harp += l; if (k === 'puff') me.puff += l; if (k === 'purse') for (let i = 0; i < l; i++) me.bills.push(50); }
   G.inkB = niv > 2 ? 1 : 0; if (niv < 2) G.players.forEach(p => { p.harp = p.puff = 0; }); if (niv < 3) { G.gulls = []; for (const k of ATK) G.players[0][k] = 0; } if (run && niv > 3) setRule(G);
-  if (run && games()) { G.mise = MISE[ILE()]; perAdd(-G.mise); } lecOff(); if (run && niv === 3) { G.gulls = []; G.gd = 0; G.active = 1; document.body.classList.add('lec1'); }
+  if (run && games()) { G.mise = MISE[ILE()]; G.ile = ILE(); perAdd(-G.mise); } lecOff(); if (run && niv === 3) { G.gulls = []; G.gd = 0; G.active = 1; document.body.classList.add('lec1'); }
   if (run && niv > 1 && bonusHarp()) { G.hb = 1; G.players[0].harp++; const g0 = G, iv = setInterval(() => { if (G !== g0) return clearInterval(iv); if (!$('.bar') || $('#fx').firstChild) return; setTimeout(() => { if (G !== g0 || g0.hbt || $('#fx').firstChild || $('#modal').firstChild) return; g0.hbt = 1; clearInterval(iv); toast(`Harpon offert\u00a0: tu en as ${ME().harp}\u00a0!`, 'gold'); }, 700 / SPD); }, 200); }
   
   if (run) loop();
@@ -1157,7 +1169,7 @@ async function duels() {
   }
 }
 async function loop() {
-  const g = G; if (g.players.some(p => p.boss)) { await sayBoss(); if (G !== g) return; } await sayNeuf(); if (G !== g) return; if (g.roue !== null && g.roue !== undefined) { await tourne(); if (G !== g) return; } if (g.rule) { await sayRule(); if (G !== g) return; }
+  const g = G; if (g.players.some(p => p.boss)) { await sayBoss(); if (G !== g) return; } await sayNeuf(); if (G !== g) return; while (g.roue !== null && g.roue !== undefined) { await tourne(); if (G !== g) return; await sayRule(); if (G !== g) return; }
   if (g.sk === 'flair') { await voirCaisses(g.skl, skIco('flair').replace('class="skg"', 'class="skg" style="width:92px;height:92px"')); if (G !== g) return; } else if (g.sk && !g.dites) { g.dites = 1; toast(`Skill\u00a0: ${SKI[g.sk].n}`, 'gold'); }
   while (G === g) {
     if (!G.deck.length) { await (nv() < 4 ? partage() : duels()); if (G !== g) return; return wipe(end); }
@@ -1173,7 +1185,7 @@ async function loop() {
 // 1re partie (3) : ventes, harpon, mouette, poulpe. Dès la 2e (4) : modes, duels, marchandage, coupes. 1 : le tutoriel. Qui jouait déjà a tout.
 const NIV = () => ls('lc_niv') === '4' ? 4 : games() ? 4 : 3, nv = () => G && G.niv || 4;
 const NEUF = {
-  4: ['Tout le jeu', 'tout le jeu', () => '<i class="im i-perle" style="width:88px;height:88px"></i>' + aIco('crab'), 'Chacun mise des <b>perles</b>. Le 1er prend le plus gros du pot.', 'Chaque nouvelle île débloque une attaque et un skill.'] };
+  4: ['Tout le jeu', 'tout le jeu', () => '<i class="im i-perle" style="width:88px;height:88px"></i>' + aIco('crab'), 'Chacun mise des <b>perles</b>. Le 1er prend le plus gros du pot.', 'Tes attaques sont dans ta malle. Chaque île en débloque.'] };
 async function sayNeuf() { // une nouveauté, un écran, une phrase
   const g = G, x = NEUF[g.niv]; if (!x || ls('lc_niv') === '4' || +ls('lc_nivu') >= g.niv) return; ls('lc_nivu', g.niv); draw(''); play('rev4', .8); vib([30, 30, 60]);
   $('#fx').innerHTML = `<div class="fx gfx mdx"><span class="mdk">Débloqué\u00a0!</span><h1>${x[0]}</h1><div class="nvi">${x[2]()}</div><p class="mdt">${x[3]}</p><p class="tuy">${x[4]}</p><button class="b bo" data-k="mok" style="width:min(80vw,320px)">C’est parti\u00a0!</button></div>`;
@@ -1251,7 +1263,7 @@ async function tourne() {
   let stop = false; const skip = ask().then(() => { stop = true; }), t0 = performance.now(); let der = 0;
   await new Promise(res => { const f = n => { if (G !== g || !t.isConnected) return res(); const u = stop ? 1 : Math.min(1, (n - t0) / D), a = end * (1 - (1 - u) ** 3.4); t.style.transform = `rotate(${a}deg)`; const q = Math.floor((a + A / 2) / A); if (q !== der) { der = q; play('card', .55, 1.1 + u * .5, { gap: 30 }); vib(8); if (!REDUCE()) w.animate([{ transform: 'rotate(-22deg)' }, { transform: 'none' }], { duration: 120 }); } if (u < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); // le hasard est tiré avant ; la barre s'arrête dessus, sans mise en scène de « presque »
   if (G !== g) return; PICK = null; const k = ROUE[i]; putRule(g, k); play(k === 'pot' ? 'rev5' : 'rev4', .8); vib(k === 'pot' ? [40, 40, 120] : [30, 30, 60]); burst(innerWidth / 2, innerHeight * .4, k === 'pot' ? 40 : 18, 1.2);
-  const h = $('#rouh'); h.textContent = k === 'norm' ? 'Partie normale' : RULES[k].n + '\u00a0!'; h.classList.add('gros'); await sleep(k === 'norm' ? 1300 : 1000); if (G !== g) return; $('#fx').innerHTML = ''; draw('');
+  const h = $('#rouh'); h.textContent = k === 'norm' ? 'Partie normale' : RULES[k].n + '\u00a0!'; h.classList.add('gros'); await sleep(900); if (G !== g) return; $('#fx').innerHTML = ''; draw('');
 }
 const ruleTxt = () => G.rule === 'fete' ? `${F[G.fete].n} vaut double.` : RULES[G.rule].t;
 // dessins et textes des modes : ce qui change, puis un conseil
@@ -1266,18 +1278,21 @@ const MSV = {
 const MTX = {
   brume: ['Tu mises <b>sans voir la carte</b>. Seul le vendeur la connaît.', 'Ne mise pas trop\u00a0: elle vaut peut-être 50.'],
   lots: ['Certaines caisses cachent <b>2 cartes pareilles</b>. Le gagnant prend les deux.', 'Si tu vois ×2, mise plus haut.'],
+  norm: ['Les règles habituelles, <b>sans surprise</b>.', 'Tu connais déjà\u00a0: réunis 3\u00a0pareils.'],
   pot: ['Les gains sont <b>doublés</b> pour les trois premiers.', 'Joue placé\u00a0: même 3e, tu récupères presque ta mise.'],
   mer: ['Tout le monde a <b>1 harpon de plus</b>.', 'Réunis vite 3 cartes pareilles\u00a0: on ne peut plus te les voler.'],
   fete: ['Une famille vaut <b>2 fois plus de points</b>.', 'Vise-la en premier. Avec une 2e\u00a0famille, ton total double encore\u00a0!']
 };
 const mTxt = k => G && G.rule === k && k === 'fete' ? `<b>${F[G.fete].n}</b> vaut <b>${fmt(F[G.fete].v)}</b> au lieu de ${fmt(F[G.fete].v0 || F[G.fete].v / 2)}.` : MTX[k][0];
-const mPic = (k, w = 100) => `<div class="mdv">${k === 'fete' && G && G.fete ? hsCard(G.fete, w + 14) : k === 'brume' ? fogCard(w + 14) : k === 'lots' ? hsCard(FISH[3].k, w) + '<span class="vs">+</span>' + hsCard(FISH[3].k, w) : k === 'pot' ? `<i class="im i-perle" style="width:${w * .8}px;height:${w * .8}px"></i><span class="vs">×2</span>` : HARP.repeat(G ? Math.min(4, ME().harp) : 3)}</div>`;
+const mPic = (k, w = 100) => `<div class="mdv">${k === 'fete' && G && G.fete ? hsCard(G.fete, w + 14) : k === 'brume' ? fogCard(w + 14) : k === 'lots' ? hsCard(FISH[3].k, w) + '<span class="vs">+</span>' + hsCard(FISH[3].k, w) : k === 'norm' ? `<i class="im" style="width:${w}px;height:${w}px;background:none">${MSV.norm}</i>` : k === 'pot' ? `<i class="im i-perle" style="width:${w * .8}px;height:${w * .8}px"></i><span class="vs">×2</span>` : HARP.repeat(G ? Math.min(4, ME().harp) : 3)}</div>`;
 const rulePill = () => G.rule ? `<button class="info rl" data-k="rule" aria-label="Règle de la partie : ${RULES[G.rule].n}">${RULES[G.rule].n}</button>` : '';
 const ruleSheet = () => { if (G && G.rule) modal(`<h2>${RULES[G.rule].n}</h2>${mPic(G.rule, 92)}<p>${mTxt(G.rule)}</p><p><b>Conseil\u00a0:</b> ${MTX[G.rule][1]}</p><button class="b bi" data-k="close">Compris</button>`); };
+const relCout = g => g.mise && !g.rel ? Math.max(10, Math.round(g.mise * .2 / 10) * 10) : 0; // une seule fois par partie, vers un autre mode
+function undoRule(g) { if (g.rule === 'mer') g.players.forEach(p => { p.harp--; }); if (g.rule === 'fete') { unfete(); g.fete = null; } const k = g.rule || 'norm'; g.rule = null; g.roue = rnd(ROUE.map((_, i) => i).filter(i => ROUE[i] !== k)); }
 async function sayRule() { // reste affiché jusqu'au toucher : on a le temps de lire
-  const g = G, k = G.rule; draw(''); play('horn', .7, 1.1); vib([30, 30, 60]);
-  $('#fx').innerHTML = `<div class="fx gfx mdx"><span class="mdk">Mode de cette partie</span><h1>${RULES[k].n}</h1>${mPic(k)}<p class="mdt">${mTxt(k)}</p><p class="tuy"><b>Conseil\u00a0:</b> ${MTX[k][1]}</p><button class="b bo" data-k="mok" style="width:min(80vw,320px)">C’est parti\u00a0!</button></div>`;
-  let c; do { c = await ask(); if (G !== g) return; } while (c !== 'mok'); $('#fx').innerHTML = '';
+  const g = G, k = G.rule || 'norm', rc = relCout(g), peut = rc && PER() >= rc; draw(''); play('horn', .7, 1.1); vib([30, 30, 60]);
+  $('#fx').innerHTML = `<div class="fx gfx mdx"><span class="mdk">Mode de cette partie</span><h1>${k === 'norm' ? 'Partie normale' : RULES[k].n}</h1>${mPic(k)}<p class="mdt">${mTxt(k)}</p><p class="tuy"><b>Conseil\u00a0:</b> ${MTX[k][1]}</p><button class="b bo" data-k="mok" style="width:min(80vw,320px)">C’est parti\u00a0!</button>${peut ? `<button class="relb" data-k="rel">Un autre mode ${perle(rc)}</button>` : ''}</div>`;
+  let c; do { c = await ask(); if (G !== g) return; } while (c !== 'mok' && c !== 'rel'); $('#fx').innerHTML = ''; if (c === 'rel') { g.rel = 1; perAdd(-rc); play('got', .7); undoRule(g); return 'rel'; }
 }
 const fogCard = (w = 104, id = '') => `<div class="cd r1 fog ${w < 120 ? 'sm2' : ''}" ${id ? `id="${id}"` : ''} style="--w:${w}px"><span class="cbg"><span class="win"></span></span><span class="art fq">?</span><span class="pl"><span class="cname">Mystère</span></span></div>`;
 const X2 = '<b class="x2">×2</b>', withX2 = (h, n) => n > 1 ? h.replace(/<\/button>\s*$/, X2 + '</button>') : h;
@@ -1539,44 +1554,46 @@ const ATT = {
   krak: { at: 5, i: 'bt0', n: 'Kraken', p: 'Il échange une de tes cartes contre une des leurs.', self: 1 }
 };
 const ATK = Object.keys(ATT), ATN = [1, 3, 6]; // exemplaires pour les niveaux 1, 2 et 3
-const attAll = () => { let o; try { o = JSON.parse(ls('lc_att')); } catch (e) {} o = o && typeof o === 'object' ? o : {}; for (const k of ATK) if (PORT() >= ATT[k].at) o[k] = Math.max(1, o[k] || 0); return o; }; // l'île débloque, les perles améliorent
-const attLv = k => { const n = attAll()[k] || 0; return ATN.filter(x => n >= x).length; };
-const attEq = () => { const l = (ls('lc_eq') || '').split(',').filter(k => ATT[k] && attLv(k)); for (const k of ['gull', 'ink']) if (l.length < 2 && !l.includes(k)) l.push(k); return l.slice(0, 2); };
-const attPut = k => { const l = attEq(); if (!l.includes(k)) ls('lc_eq', [l[1], k].join(',')); };
+const APX = { gull: 30, ink: 30, crab: 60, spy: 150, net: 300, lamp: 600, krak: 1500 }, SPX = { harp: 500, puff: 1000, purse: 2000, flair: 4000, assur: 8000 }, LOT = 3; // un lot de 3 ; une attaque = 20 % de la mise de son île
+if (!ls('lc_malle')) { const m = { gull: 3, ink: 3 }; if (games() || ls('lc_niv') === '4') { let o; try { o = JSON.parse(ls('lc_att')); } catch (e) {} o = o || {}; for (const k of ATK) { const n = Math.max(o[k] || 0, PORT() >= ATT[k].at ? 1 : 0); if (n) m[k] = n >= 6 ? 50 : n >= 3 ? 25 : 10; } } ls('lc_malle', JSON.stringify(m)); } // les joueurs d'avant : 10, 25 ou 50 selon leur niveau
+const malle = () => { try { return JSON.parse(ls('lc_malle')) || {}; } catch (e) { return {}; } }, attN = k => malle()[k] || 0, malAdd = (k, n) => ls('lc_malle', JSON.stringify({ ...malle(), [k]: Math.max(0, attN(k) + n) }));
+const attLv = k => attN(k) > 0 ? 1 : 0;
+const attEq = () => { const l = (ls('lc_eq') || '').split(',').filter(k => ATT[k] && attLv(k)); for (const k of ATK) if (l.length < 2 && attLv(k) && !l.includes(k)) l.push(k); return l.slice(0, 2); };
+const attPut = k => { const l = attEq(); if (!l.includes(k)) ls('lc_eq', (l.length < 2 ? [...l, k] : [l[1], k]).join(',')); };
 const aIco = k => `<i class="ai i-${ATT[k].i}"></i>`, fois = n => n + '\u00a0fois par partie';
-const prix = k => SKI[k] ? [0, SKP, 0][skLv(k)] : [0, 400, 900, 0][attLv(k)], LV = k => SKI[k] ? skLv(k) : attLv(k), NOM = k => (SKI[k] || ATT[k]).n, ICO = k => SKI[k] ? skIco(k) : aIco(k);
+const prix = k => SKI[k] ? [0, SPX[k], 0][skLv(k)] : PORT() >= ATT[k].at ? APX[k] : 0, LV = k => SKI[k] ? skLv(k) : attLv(k), NOM = k => (SKI[k] || ATT[k]).n, ICO = k => SKI[k] ? skIco(k) : aIco(k);
 const mesPer = () => `<div class="mper">Tu as <b>${perle(PER())}</b></div>`;
 const btnAch = (k, p, t) => PER() < p ? `<span class="shb peu">${perle(p)}<em>il manque ${fmt(p - PER())}</em></span>` : `<button class="shb" data-k="buy-${k}">${t}${perle(p)}</button>`;
-function attSheet() { // les miennes, mon skill, puis ce que les îles débloqueront
-  ls('lc_attn', ''); const e = attEq(), sk = skNow(), mine = ATK.filter(attLv), ms = SKK.filter(skLv), fut = [1, 2, 3, 4, 5].filter(i => i > PORT());
-  const row = (k, on, txt, up) => { const p = prix(k); return `<div class="shr ${on ? 'on' : ''}" data-a="${k}">${ICO(k)}<span><b>${NOM(k)}</b><small>${txt}</small></span>${on ? `<span class="shp">✓ Choisi${SKI[k] ? '' : 'e'}</span>` : `<button class="shb bleu" data-k="eq-${k}">Choisir</button>`}<div class="shu"><span>${up}</span>${p ? btnAch(k, p, 'Améliorer') : ''}</div></div>`; }, g = t => `<b style="display:inline;font-size:.95rem">${t}</b>`;
+function attSheet() { // ma malle : ce que j'ai, ce que j'emporte, ce que je peux racheter
+  ls('lc_attn', ''); const e = attEq(), sk = skNow(), ms = SKK.filter(skLv), P = PORT(), vis = ATK.filter(k => attN(k) || P >= ATT[k].at), fut = [1, 2, 3, 4, 5].filter(i => i > P);
   const lock = (k, i) => `<div class="shr non">${ICO(k)}<span><b>${NOM(k)}</b><small>${SKI[k] ? SKI[k].p(1) : ATT[k].p}</small></span><span class="shk">Ouvre<br>${PORTS[i][0]}</span></div>`;
-  modal(`<h2>Attaques</h2>${mesPer()}
-    <div class="sh3">Tes attaques<small>2 par partie</small></div><div class="shl">${mine.map(k => { const l = attLv(k); return row(k, e.includes(k), ATT[k].p, l < 3 ? `Passe de ${l} à ${g(l + 1 + '\u00a0fois')} par partie` : '3\u00a0fois par partie, le maximum'); }).join('')}</div>
-    <div class="sh3">Ton skill<small>1 par partie</small></div><div class="shl">${ms.length ? ms.map(k => { const l = skLv(k); return row(k, k === sk, SKI[k].p(l), l < 2 ? `Niveau 2\u00a0: ${SKI[k].p(2)}` : 'Au maximum'); }).join('') : `<div class="shr non"><span></span><span><small>Ton premier skill t’attend à ${PORTS[1][0].replace(/^L/, 'l')}.</small></span></div>`}</div>
-    ${fut.length ? `<div class="sh3">À débloquer<small>Sur les îles</small></div><div class="shl">${fut.map(i => (attLv(ileAtt(i)) ? '' : lock(ileAtt(i), i)) + lock(ileSk(i), i)).join('')}</div>` : ''}
+  modal(`<h2>Ta malle</h2>${mesPer()}
+    <div class="sh3">Attaques<small>Emportes-en 2</small></div><div class="shl">${vis.map(k => { const n = attN(k), on = e.includes(k), p = prix(k); return `<div class="shr ${on ? 'on' : ''} ${n ? '' : 'vide'}" data-a="${k}">${aIco(k)}<span><b>${ATT[k].n} <i class="stk">×${n}</i></b><small>${ATT[k].p}</small></span>${on ? '<span class="shp">✓ Choisie</span>' : n ? `<button class="shb bleu" data-k="eq-${k}">Choisir</button>` : '<span class="shk">Vide</span>'}<div class="shu"><span>${p ? `Lot de ${LOT}` : `Rachat\u00a0: ouvre ${PORTS[ATT[k].at][0].replace(/^L/, 'l')}`}</span>${p ? btnAch(k, p, `+${LOT} `) : ''}</div></div>`; }).join('')}</div>
+    <div class="sh3">Ton skill<small>1 par partie</small></div><div class="shl">${ms.length ? ms.map(k => { const l = skLv(k), on = k === sk, p = prix(k); return `<div class="shr ${on ? 'on' : ''}" data-a="${k}">${skIco(k)}<span><b>${SKI[k].n}</b><small>${SKI[k].p(l)}</small></span>${on ? '<span class="shp">✓ Choisi</span>' : `<button class="shb bleu" data-k="eq-${k}">Choisir</button>`}<div class="shu"><span>${l < 2 ? `Niveau 2\u00a0: ${SKI[k].p(2)}` : 'Au maximum'}</span>${p ? btnAch(k, p, 'Améliorer') : ''}</div></div>`; }).join('') : `<div class="shr non"><span></span><span><small>Ton premier skill t’attend à ${PORTS[1][0].replace(/^L/, 'l')}.</small></span></div>`}</div>
+    ${fut.length ? `<div class="sh3">À débloquer<small>Sur les îles</small></div><div class="shl">${fut.map(i => (attN(ileAtt(i)) ? '' : lock(ileAtt(i), i)) + lock(ileSk(i), i)).join('')}</div>` : ''}
     <button class="b bi" data-k="close">Fermer</button>`);
 }
 const refait = f => { const m = $('#modal .box'), y = m ? m.scrollTop : 0; f(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } };
 const manque = p => PER() < p ? `Il te manque ${fmt(p - PER())} perles` : PER() - p < MISE[0] ? `Garde ${MISE[0]} perles pour jouer` : '';
 function attBuy(k) { // on montre le compte avant de payer
   const p = prix(k), l = LV(k); if (!p || PER() < p) return play('miss', .5); const r = PER() - p;
-  modal(`<div class="shc">${ICO(k)}<h2>${NOM(k)}</h2></div><p>${SKI[k] ? SKI[k].p(2) : `Tu pourras l’utiliser <b>${fois(l + 1)}</b>, au lieu de ${l}.`}</p>
+  modal(`<div class="shc">${ICO(k)}<h2>${NOM(k)}${SKI[k] ? '' : ` ×${LOT}`}</h2></div><p>${SKI[k] ? SKI[k].p(2) : `${ATT[k].p}<br>Tu en auras <b>${attN(k) + LOT}</b>.`}</p>
     <table class="cpt"><tr><td>Tu as</td><td>${perle(PER())}</td></tr><tr><td>Prix</td><td>−\u00a0${perle(p)}</td></tr><tr><td>Il te restera</td><td>${perle(r)}</td></tr></table>
-    ${r < MISE[0] ? `<p><b>Garde ${MISE[0]}\u00a0perles</b> pour pouvoir jouer.</p>` : `<button class="b bo" data-k="pay-${k}">Améliorer</button>`}<button class="b bi" data-k="atts">Retour</button>`);
+    ${r < MISE[0] ? `<p><b>Garde ${MISE[0]}\u00a0perles</b> pour pouvoir jouer.</p>` : `<button class="b bo" data-k="pay-${k}">${SKI[k] ? 'Améliorer' : 'Acheter'}</button>`}<button class="b bi" data-k="atts">Retour</button>`);
 }
 function attPay(k) {
   const p = prix(k); if (!p || manque(p)) return attSheet(); const l = LV(k); perAdd(-p);
-  if (SKI[k]) ls('lc_skl', JSON.stringify({ ...skO(), [k]: l + 1 })); else ls('lc_att', JSON.stringify({ ...attAll(), [k]: ATN[l] })); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER());
+  if (SKI[k]) ls('lc_skl', JSON.stringify({ ...skO(), [k]: l + 1 })); else { malAdd(k, LOT); ls('lc_sans', ''); if (attEq().length < 2) attPut(k); } const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER());
   play('got', .9); vib([30, 30, 70]); attSheet(); burst(innerWidth / 2, innerHeight * .45, 24, 1); const c = $(`.shr[data-a="${k}"]`); if (c) { c.scrollIntoView({ block: 'center' }); if (!REDUCE()) c.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: 420, iterations: 2 }); }
 }
 const ACP = 500; // un accessoire choisi ; au hasard, c'est 300
 function accVoir(r) {
-  if (!r) return; const m = PER() < ACP ? `Il te manque ${fmt(ACP - PER())}\u00a0perles.` : PER() - ACP < MISE[0] ? `Garde ${MISE[0]}\u00a0perles pour pouvoir jouer.` : '';
-  modal(`<div class="shc"><span class="rbig" style="height:110px;display:grid;place-items:center">${objHTML(r)}</span><h2>${r[1]}</h2></div><table class="cpt"><tr><td>Tu as</td><td>${perle(PER())}</td></tr><tr><td>Prix</td><td>−\u00a0${perle(ACP)}</td></tr>${m ? '' : `<tr><td>Il te restera</td><td>${perle(PER() - ACP)}</td></tr>`}</table>${m ? `<p><b>${m}</b></p>` : `<button class="b bo" data-k="acc-${r[0]}">Acheter</button>`}<button class="b bi" data-k="close">Retour</button>`);
+  if (r && r[0] === 144) DECOR(6);
+  if (!r) return; const X = r[4] || ACP, m = PER() < X ? `Il te manque ${fmt(X - PER())}\u00a0perles.` : PER() - X < MISE[0] ? `Garde ${MISE[0]}\u00a0perles pour pouvoir jouer.` : '';
+  modal(`<div class="shc"><span class="rbig" style="height:110px;display:grid;place-items:center">${r[0] === 144 ? '<i class="salb"></i>' : objHTML(r)}</span><h2>${r[1]}</h2></div><table class="cpt"><tr><td>Tu as</td><td>${perle(PER())}</td></tr><tr><td>Prix</td><td>−\u00a0${perle(X)}</td></tr>${m ? '' : `<tr><td>Il te restera</td><td>${perle(PER() - X)}</td></tr>`}</table>${m ? `<p><b>${m}</b></p>` : `<button class="b bo" data-k="acc-${r[0]}">Acheter</button>`}<button class="b bi" data-k="close">Retour</button>`);
 }
 function accPay(id) {
-  const r = RARE.find(x => x[0] === id); if (!r || hasRare(id) || manque(ACP)) return; perAdd(-ACP); ls('lc_rare', [...rares(), id].join(',')); ls('lc_look', wear(id)); closeModal(); play('got', .9); vib([30, 30, 70]); lookEdit().catch(() => {}); burst(innerWidth / 2, innerHeight * .35, 30, 1.2);
+  const r = RARE.find(x => x[0] === id); if (!r || hasRare(id) || manque(r[4] || ACP)) return; perAdd(-(r[4] || ACP)); ls('lc_rare', [...rares(), id].join(',')); closeModal(); if (id === 144) { ls('lc_salle', '1'); putPort(); play('rev5', .9); vib([40, 40, 120]); home(); burst(innerWidth / 2, innerHeight * .35, 50, 1.6); return; } ls('lc_look', wear(id)); play('got', .9); vib([30, 30, 70]); lookEdit().catch(() => {}); burst(innerWidth / 2, innerHeight * .35, 30, 1.2);
 }
 function accBuy() { // un accessoire au hasard
   const m = manque(300); if (m) { play('miss', .5); return refait(() => giftSheet(m)); } const r = winRare(); if (!r) return; perAdd(-300); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER()); rareModal(r);
@@ -1595,7 +1612,7 @@ async function attNow(k) {
   $('#fx').innerHTML = `<div class="fx pickh pickj"><i class="im i-${a.i} pji"></i><h1>${a.t}</h1><p>${a.p}</p><div class="prs">${tg.map((p, i) => `<button data-k="h${i}" aria-label="${p.name}">${av(p.av, 84)}<b>${p.name}</b></button>`).join('')}</div><button class="b bi" data-k="back">Retour</button></div>`;
   do { c = await ask(); if (G !== g) return; } while (c !== 'back' && !/^h\d+$/.test(c));
   $('#fx').innerHTML = ''; }
-  if (c !== 'back') { const p = tg[+c.slice(1)]; me[k]--; await ({ gull: gullTo, ink: inkTo, crab: crabTo, spy: spyTo, net: netUp, lamp: lampOn, krak: krakOn })[k](p); if (G !== g) return; }
+  if (c !== 'back') { const p = tg[+c.slice(1)]; const av0 = me[k]; me[k]--; await ({ gull: gullTo, ink: inkTo, crab: crabTo, spy: spyTo, net: netUp, lamp: lampOn, krak: krakOn })[k](p); if (g.vrai && me[k] < av0) malAdd(k, -1); if (G !== g) return; }
   HURRY = h0; G.hold = null; PICK = prev; rel(); freshSteal();
   if (G.myt && PICK) { const r = PICK; PICK = null; r('refresh'); }
 }
@@ -1679,7 +1696,7 @@ async function harpoon1(att, def, k) {
 
 async function myTurn() {
   const me = ME(), g = G;
-  if (!G.train && nv() > 3 && G.deck.length < 13) await tip('attaques', 'Tes 2 attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
+  if (!G.train && nv() > 3 && G.deck.length < 13) if (G.eq.length) await tip('attaques', 'Tes attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
   for (;;) {
     const tr = trades(me), open = G.deck.length; if (!open && !tr.length) return;
     draw(`${whoHTML(me, 'À toi\u00a0!')}
@@ -2108,7 +2125,7 @@ function end() {
   const me = ME(), mySc = score(me), place = rows.findIndex(r => r.p === me), first = place === 0;
   const best = +ls('lc_best2') || 0; const rec = mySc > best; if (rec) ls('lc_best2', mySc);
   const xp0 = XP(), gain = 40 + [120, 70, 40, 20][place] + Math.floor(mySc / 25); ls('lc_xp', xp0 + gain);
-  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), PU = passe && portGain(), GF = giftEnd(), AS = place === 3 && G.sk === 'assur' && G.mise ? Math.round(G.mise * (G.skl > 1 ? 1 : .5)) : 0, PX = G.rule === 'pot' ? 2 : 1, PG = Math.round(4 * (G.mise || MISE[0]) * PART[place] * PX) + AS, PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
+  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), PU = passe && portGain(), GF = giftEnd(), AS = place === 3 && G.sk === 'assur' && G.mise ? Math.round(G.mise * (G.skl > 1 ? 1 : .5)) : 0, PX = G.rule === 'pot' ? 2 : 1, TX = G.mise ? TAXE[G.ile || 0] : 0, PG = Math.round(4 * (G.mise || MISE[0]) * PART[place] * PX * (1 - TX / 100)) + AS, PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
   play(first ? 'win' : 'lose'); if (first) { vib([50, 40, 80]); }
   // les étapes s'affichent une par une : familles, somme, multiplicateur, total
   const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc ${f.v0 ? 'fet' : ''}" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu fam" data-s="5">${n} familles ×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
@@ -2121,7 +2138,7 @@ function end() {
     <div class="rank v20">${rows.map((r, i) => `<div class="rk ${r.p === me ? 'me1' : ''}" style="animation:slideup .3s ease-out ${i * .08}s both"><span class="p">${i + 1}</span>${av(r.p.av, 36)}
       <span class="n">${nm(r.p)}</span>
       <span class="s" data-n="${r.s}" data-b="${sum(r.sets.map(f => f.v))}">0</span><div class="calc">${calc(r)}</div></div>`).join('')}</div>
-    <div class="endg gp"><span class="gper ${PG ? PG < PM ? 'moins' : '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `${AS ? 'Assurance' : PX > 1 ? 'Pot doublé' : `sur ${fmt(PM)} misés`} · ` : ''}il te reste ${fmt(PS)}</small></span></div>
+    <div class="endg gp"><span class="gper ${PG ? PG < PM ? 'moins' : '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `${AS ? 'Assurance' : PX > 1 ? 'Pot doublé' : `sur ${fmt(PM)} misés`} · ` : ''}${TX && PG > AS ? `port ${TX}\u00a0% · ` : ''}il te reste ${fmt(PS)}</small></span></div>
     <div class="sp"></div>
     <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${games() === 1 && !ls('lc_acc') ? 'Continuer' : (passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche') + `<span class="nvo">mise ${perle(MISE[ILE()])}</span>`}</button>
     <button class="link" data-k="home" style="margin-top:8px">Accueil</button>`;

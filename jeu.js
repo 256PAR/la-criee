@@ -5,7 +5,7 @@ const FISH = [
   { k: 'mouton', n: 'Le Maquereau', v: 200, r: 2, t: 'Un classique du marché.' },
   { k: 'ane', n: 'La Morue', v: 400, r: 3, t: 'Radine comme pas deux.' },
   { k: 'cochon', n: 'Le Bar', v: 700, r: 4, t: 'Seul maître à bord\u00a0!' },
-  { k: 'cheval', n: 'Le Thon', v: 1500, r: 5, t: 'Le roi de la criée.' },
+  { k: 'cheval', n: 'Le Thon', v: 1000, r: 5, t: 'Le roi de la criée.' },
 ];
 const BASE = FISH.map(f => f.k), ALL = [...FISH,
   { k: 'crevette', n: 'La Crevette', v: 50, r: 1, t: 'Son huitième café, et il est 9 h.' }, { k: 'sardine', n: 'La Sardine', v: 50, r: 1, t: 'Studio meublé, bien situé, un peu serré.' },
@@ -364,7 +364,7 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
     const end = () => { document.removeEventListener('click', cap, true); d.remove(); };
     const cap = e => { if (!d.isConnected) return document.removeEventListener('click', cap, true); if (HAP && HAP.contains(e.target)) return; if (o.tap && !d.contains(e.target)) { if (sel && !(e.target.closest && e.target.closest(sel))) { e.stopPropagation(); e.preventDefault(); return; } end(); res(); } }; // le toucher continue vers le vrai bouton
     document.addEventListener('click', cap, true);
-    d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.cskip')) { play('tap', .7); end(); return lessonOut(); } if (e.target.closest('.cbub .b')) { play('tap', .7); end(); res(); } });
+    d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.cskip')) { play('tap', .7); end(); if (o.quit) { o.quit(); return res(); } return lessonOut(); } if (e.target.closest('.cbub .b')) { play('tap', .7); end(); res(); } });
     place();
   });
 }
@@ -372,7 +372,7 @@ const lessonSeen = () => { ls('lc_lecon', '1'); ls('lc_tip3_bougie', '1'); ls('l
 let LTIRS = '', LBACK = false;
 function lessonOut() { lecOff(); lessonSeen(); clearFx(); document.getElementById('famx')?.remove(); closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; PICK = null; return LBACK ? home() : matchmaking(); }
 const startPlay = () => !ls('lc_lecon') ? lesson() : matchmaking();
-const pop = async c => { const b = document.body.classList; b.add('v-' + c, 'n-' + c); play('ready', .7, 1.15); vib(15); await wt(520); b.remove('n-' + c); }, lecOff = () => { const b = document.body.classList; [...b].filter(c => c === 'lec' || /^[vn]-/.test(c)).forEach(c => b.remove(c)); }; // un nouvel élément arrive à l'écran
+const pop = async c => { const b = document.body.classList; b.add('v-' + c, 'n-' + c); play('ready', .7, 1.15); vib(15); await wt(520); b.remove('n-' + c); }, lecOff = () => { const b = document.body.classList; [...b].filter(c => c === 'lec' || c === 'lec1' || /^[vn]-/.test(c)).forEach(c => b.remove(c)); }; // un nouvel élément arrive à l'écran
 async function lesson(back = false) {
   LBACK = back; LTIRS = ls('lc_tirs') || ''; clearFx(); closeModal(); $('#fx').innerHTML = ''; const o = []; while (o.length < 3) o.push(makeOpp(o.flatMap(x => [x.name, x.av])));
   newGame(o, false); const g = G, me = ME(), [, A, , C] = g.players, dead = () => G !== g, T = 'cheval'; g.train = g.first = 1; g.lb = 0; HURRY = 1;
@@ -403,7 +403,7 @@ async function lessonSale(what) {
   else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Il te manque <b>1\u00a0Thon</b>. Monte le prix.', { tap: 1 });
   else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
   else if (what === 'sell') {
-    if (g.pas === 'sell') await spot('#panel .sell2 [data-k="sell"]', 'Vends-le\u00a0!', 'Il ne vaut que 50\u00a0points. <b>Prends l’argent.</b>', { tap: 1 });
+    if (g.pas === 'sell') await spot('#panel .sell2 [data-k="sell"]', 'Vends-le\u00a0!', 'Le Bigorneau rapporte peu. <b>Prends l’argent.</b>', { tap: 1 });
     else await spot('#panel .sell2 [data-k="keep"]', 'Celui-là, garde-le\u00a0!', 'Tu as déjà 1\u00a0Thon. <b>Paie, et tu le gardes.</b>', { tap: 1 });
   }
 }
@@ -634,7 +634,7 @@ const O = {
   logo: [1200, 916, logo], roib: [660, 660, roi(0)], roiL: [315, 199, zone('L')], roiR: [315, 199, zone('R')], roi1: [315, 199, zone('B')], roi2: [315, 199, zone('B')],
   caisse: [620, 565, cote + face + couv + chiffre('?', 270)], caisse0: [620, 565, cote + face + couv], corps: [620, 565, zp('M14 160L176 52L606 82L450 212Z', '#8A5520') + glace + cote + face], couv: [620, 565, couv],
   harpon: [110, 1154, bois(200, 1140) + zl('M36 330L74 350M36 370L74 390M36 410L74 430', 15, '#FFC928') + zp(pointe, '#DCE4F2')], harp2: [84, 399, `<g transform="scale(.76)">${zl('M55 470V488', 60)}${bois(150, 456)}${ze(55, 486, 26, 26, 'none', 26)}${ze(55, 486, 26, 26, 'none', 0)}<circle cx="55" cy="486" r="26" fill="none" stroke="#FFC928" stroke-width="10"/>${zl('M34 244L76 264M34 288L76 308M34 332L76 352', 15, '#FFC928')}${zp('M55 8L102 130L55 156L8 130Z', '#DCE4F2')}</g>`],
-  poulpe: [200, 200, ['M70 128Q56 172 22 160', 'M88 138Q84 182 56 184', 'M130 128Q144 172 178 160', 'M112 138Q116 182 144 184'].map(d => zl(d, 38)).join('') + ['M70 128Q56 172 22 160', 'M88 138Q84 182 56 184', 'M130 128Q144 172 178 160', 'M112 138Q116 182 144 184'].map(d => zl(d, 22, '#9A55E8')).join('') + zp('M46 116Q28 88 34 62Q44 16 100 14Q156 16 166 62Q172 88 154 116Q146 152 100 152Q54 152 46 116Z', '#9A55E8', 9) + zs('M138 26Q184 58 154 116Q146 150 104 152Q150 118 138 26Z') + ze(64, 42, 12, 8, '#C99BFF', 0) + yeux(0, [74, 126], 82, 21, 24, { lid: '#7B3CC8', sk: '#7B3CC8', t: 7, h: 6 }) + zl('M86 124Q102 136 118 120', 8)],
+  poulpe: [200, 200, ['M58 132Q34 150 16 138', 'M76 146Q62 178 38 180', 'M142 132Q166 150 184 138', 'M124 146Q138 178 162 180', 'M100 148V186'].map(d => zl(d, 34)).join('') + ['M58 132Q34 150 16 138', 'M76 146Q62 178 38 180', 'M142 132Q166 150 184 138', 'M124 146Q138 178 162 180', 'M100 148V186'].map(d => zl(d, 18, '#FF86B0')).join('') + zp('M36 96Q36 16 100 16Q164 16 164 96Q164 152 100 152Q36 152 36 96Z', '#FF86B0', 9) + zs('M136 26Q180 74 156 118Q142 150 104 152Q152 112 136 26Z') + ze(66, 40, 13, 8, '#FFC2D8', 0) + ze(120, 34, 7, 6, '#E85C8E', 0) + ze(140, 52, 5, 5, '#E85C8E', 0) + yeux(0, [72, 128], 84, 17, 20, { sk: '#FF86B0', t: 6 }) + ze(50, 110, 11, 7, '#FF5C92', 0) + ze(150, 110, 11, 7, '#FF5C92', 0) + zp('M76 112Q100 122 124 112Q122 142 100 142Q78 142 76 112Z', '#2A1838', 7) + zn('M86 134Q100 124 114 134Q108 141 100 141Q92 141 86 134Z', '#FF5C7A')],
   encre: [220, 200, zn('M110 18Q132 14 140 40Q164 22 182 44Q196 66 174 82Q212 84 210 108Q204 130 174 122Q190 150 168 166Q146 174 134 150Q128 190 106 186Q86 180 92 148Q70 172 50 156Q36 138 54 120Q16 128 12 102Q14 80 46 82Q24 58 44 40Q66 30 82 50Q88 20 110 18Z', '#1E1440') + zn('M62 74Q84 50 116 52Q94 62 76 88Q64 90 62 74Z', '#5B479C') + ze(24, 44, 9, 9, '#1E1440', 0) + ze(196, 158, 11, 11, '#1E1440', 0) + ze(190, 30, 7, 7, '#1E1440', 0)],
   crabe: [200, 200, zl('M52 128L20 146M56 146L30 172M148 128L180 146M144 146L170 172', 22) + zl('M52 128L20 146M56 146L30 172M148 128L180 146M144 146L170 172', 9, '#E5383B') + zl('M56 108Q26 104 34 74M144 108Q174 104 166 74', 28) + zl('M56 108Q26 104 34 74M144 108Q174 104 166 74', 13, '#E5383B') + zp('M34 80Q2 70 12 34Q18 16 34 14L36 42L56 22Q70 46 58 66Q48 82 34 80Z', '#FF5A4E', 9) + zp('M166 80Q198 70 188 34Q182 16 166 14L164 42L144 22Q130 46 142 66Q152 82 166 80Z', '#FF5A4E', 9) + zp('M42 122Q46 78 100 78Q154 78 158 122Q154 170 100 170Q46 170 42 122Z', '#FF5A4E', 9) + zs('M136 86Q170 110 152 146Q138 170 104 170Q146 140 136 86Z') + yeux(0, [78, 122], 84, 19, 22, { lid: '#C92A2A', sk: '#C92A2A', t: 6, h: 5 }) + zl('M82 136Q100 150 118 136', 8)],
   lvue: [200, 200, '<g transform="rotate(-32 100 100)">' + zp('M6 82H62V120H6Z', '#8A5520', 9) + zp('M56 74H122V128H56Z', '#D08A3E', 9) + zp('M116 62H178V140H116Z', '#FFC928', 9) + zs('M56 108H122V128H56ZM116 114H178V140H116Z') + ze(180, 101, 14, 40, '#8FD8FF', 9) + zl('M176 84Q172 98 176 110', 6, '#fff') + '</g>' + zl('M92 128L70 188M106 126L130 186', 18) + zl('M92 128L70 188M106 126L130 186', 7, '#8A5520')],
@@ -659,7 +659,7 @@ const etalP = (x, dir, cs) => `<g transform="translate(${x} 0)">${R(10, 996, 262
 const maison = (x, w, y, c, t, v) => R(x, y, w, 210, 0, c, 9) + zp(`M${x - 14} ${y + 6}L${x + w / 2} ${y - 74}L${x + w + 14} ${y + 6}Z`, t, 9) + [0, 1].map(i => R(x + 16 + i * (w / 2 - 6), y + 42, w / 2 - 28, 44, 3, '#DFF3FF', 7) + zl(`M${x + 16 + i * (w / 2 - 6) + (w / 2 - 28) / 2} ${y + 42}v44`, 5)).join('');
 const PM = [`<defs><linearGradient id="c" x2="0" y2="1"><stop offset="0" stop-color="#3F9BF5"/><stop offset=".7" stop-color="#A8E2FF"/><stop offset="1" stop-color="#E9F9E4"/></linearGradient></defs><rect width="780" height="820" fill="url(#c)"/>` + bgN(-10, 130, .52) + bgN(420, 120, .4) + bgN(560, 220, .62) + bgN(160, 380, .68),
   zn('M0 760Q120 690 260 730Q400 670 560 720Q680 690 780 720V840H0Z', '#8FD68A') + pan(790, 240, '#2A9BE6') + J(9, i => zl(`M${290 + (i * 97) % 220} ${830 + i * 19}q14-10 28 0t28 0`, 6, '#8FD8FF')) + maison(512, 108, 716, '#F5C04A', '#E5703C') + maison(620, 104, 686, '#6FB7F0', '#D9552E') + maison(724, 100, 716, '#FFF0DC', '#E5703C'),
-  zg(396, 800, .9, zl('M0 34V-54', 9) + zp('M-6-56L-50 22H-6Z', '#E5484D', 8) + zp('M7-46L36 22H7Z', '#fff', 8) + zp('M-44 34H44L30 58H-32Z', '#26366F', 8)) + [[284, 800, 1], [320, 826, .8]].map(([x, y, s]) => zg(x, y, s, R(-7, 60, 14, 44, 0, '#8A5520', 7) + zp('M0-60L30-4H16L40 34H22L44 70H-44L-22 34H-40L-16-4H-30Z', '#2FA85E', 8))).join(''),
+  [[284, 800, 1], [320, 826, .8]].map(([x, y, s]) => zg(x, y, s, R(-7, 60, 14, 44, 0, '#8A5520', 7) + zp('M0-60L30-4H16L40 34H22L44 70H-44L-22 34H-40L-16-4H-30Z', '#2FA85E', 8))).join(''),
   zp('M28 806L44 470H106L122 806Z', '#fff') + [[470, 86], [612, 74], [742, 64]].map(([y, h], i) => { const f = v => (v - 470) / 336 * 16; return zp(`M${44 - f(y)} ${y}H${106 + f(y)}L${106 + f(y + h)} ${y + h}H${44 - f(y + h)}Z`, '#E5383B', 8); }).join('') + zs('M88 470H106L122 806H92Z') + R(62, 576, 22, 30, 4, '#26366F', 7) + R(62, 700, 22, 30, 4, '#26366F', 7) + R(46, 366, 58, 90, 4, '#FFE27A', 10) + zl('M75 370V452', 7) + zp('M24 374L75 298L126 374Z', '#E5383B') + ze(75, 292, 10, 10, '#FFC928', 8) + zl('M10 430H140M10 456V416M42 456V430M75 456V430M108 456V430M140 456V416', 8, '#26366F') + R(4, 452, 142, 28, 8, '#26366F', 9),
   zn('M-10 1010H790V1700H-10Z', '#E9AE66') + J(10, i => { const y = [1010, 1048, 1092, 1142, 1200, 1266, 1340, 1424, 1518, 1620][i]; return zl(`M-10 ${y}H790`, 8, '#7A4A1E') + J(4, j => zl(`M${(j * 233 + i * 131) % 780} ${y}v${[38, 44, 50, 58, 66, 74, 84, 94, 102, 90][i]}`, 7, '#7A4A1E')) + zl(`M${(i * 211 + 90) % 640 + 40} ${y + 22}h${50 + i * 6}`, 5, '#C98A42') + zl(`M${(i * 317 + 350) % 640 + 40} ${y + 34}h${34 + i * 5}`, 5, '#C98A42'); }) + zn('M-10 1010H790V1034H-10Z', ZO, .14),
   zl('M284 996Q390 1034 500 996', 24) + zl('M284 996Q390 1034 500 996', 10, '#FFC928') + R(262, 936, 36, 96, 8, '#B8692E', 10) + R(486, 936, 36, 96, 8, '#B8692E', 10) + etalP(-6, 1, ['#3F8FE8', '#F2553C']) + etalP(506, -1, ['#FF9A3C', '#22AE9F']) + zg(566, 1052, 1.05, zFsh('#FFF8EA', 8)),
@@ -796,7 +796,7 @@ async function matchmaking(keep = []) {
   { const b = bossNow(), i = seats.findIndex(s => s.boss); if (i >= 0) seats.splice(i, 1); if (b) seats.splice(0, seats.length > 2 ? 1 : 0, b); keep = seats.slice(0, i >= 0 || !b ? seats.length : 0); if (b && i < 0) seats.splice(1); }
   while (seats.length < 3) seats.push(makeOpp([...seats.map(s => s.name), ...seats.map(s => s.av)]));
   if (!await lobby(seats, token, Math.min(3, keep.length))) return;
-  $('#app').innerHTML = `<div class="goal" data-k="gogo"><h1>Réunis 3 pareils</h1><p class="but">Le plus de points gagne.</p><div class="gr">${nextFams().map((k, i) => `<span style="animation-delay:${i * .16}s">${hsCard(k, 108, '', albLv(a[k]) === 3)}</span>`).join('')}</div><div class="go">${seats.map(s => `<span>${av(s.av, 58)}${s.name}</span>`).join('')}</div></div>`;
+  $('#app').innerHTML = `<div class="goal" data-k="gogo"><h1>Réunis 3 pareils</h1>${nextFams().some(k => F[k].r === 5) ? '<p class="but or">Une carte à 1\u00a0000 se cache ici\u00a0!</p>' : '<p class="but">Le plus de points gagne.</p>'}<div class="gr">${nextFams().map((k, i) => `<span style="animation-delay:${i * .16}s">${hsCard(k, 108, '', albLv(a[k]) === 3)}</span>`).join('')}</div><div class="go">${seats.map(s => `<span>${av(s.av, 58)}${s.name}</span>`).join('')}</div></div>`;
   play('riffle'); for (let i = 0; i < 5; i++) setTimeout(() => { if (token === MM) play('card', .6, .9 + i * .07, { gap: 0 }); }, (120 + i * 160) / SPD);
   await Promise.race([sleep(2600), sleep(600).then(ask)]); PICK = null; if (token !== MM) return;
   return wipe(() => newGame(seats));
@@ -817,7 +817,7 @@ function newGame(opps, run = true) {
   const num = shuffle(deck.map((_, i) => i + 1)); const niv = run ? NIV() : 4; G = { niv, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
   G.eq = run ? attEq() : ['gull', 'ink']; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? (run ? attLv(k) : 1) : 0;
   G.inkB = niv > 2 ? 1 : 0; if (niv < 2) G.players.forEach(p => { p.harp = p.puff = 0; }); if (niv < 3) { G.gulls = []; for (const k of ATK) G.players[0][k] = 0; } if (run && niv > 3) setRule(G);
-  if (run && niv === 3) { const vu = {}; for (const p of G.players) { const i = G.deck.findIndex(k => !vu[k] && (p.bot || F[k].r < 5)); if (i < 0) break; const k = G.deck.splice(i, 1)[0]; vu[k] = 1; G.open[G.num.splice(i, 1)[0]] = k; p.fish[k] = 1; } G.gulls = [9, 4]; }
+  lecOff(); if (run && niv === 3) { G.gulls = []; G.gd = 0; G.active = 1; document.body.classList.add('lec1'); }
   if (run && niv > 1 && bonusHarp()) { G.hb = 1; G.players[0].harp++; const g0 = G, iv = setInterval(() => { if (G !== g0) return clearInterval(iv); if (!$('.bar') || $('#fx').firstChild) return; setTimeout(() => { if (G !== g0 || g0.hbt || $('#fx').firstChild || $('#modal').firstChild) return; g0.hbt = 1; clearInterval(iv); toast(`Harpon offert\u00a0: tu en as ${ME().harp}\u00a0!`, 'gold'); }, 700 / SPD); }, 200); }
   
   if (run) loop();
@@ -1109,6 +1109,7 @@ async function loop() {
   while (G === g) {
     if (!G.deck.length) { await (nv() < 4 ? partage() : duels()); if (G !== g) return; return wipe(end); }
     if (!G.tide && nv() > 3 && G.deck.length && G.deck.length <= 4) { await tide(); if (G !== g) return; }
+    if (g.gd < 3) { await guide(); if (G !== g) return; }
     const p = G.players[G.active]; HURRY = p.bot ? (calme() ? 1.05 : .62) : .85;
     if (p.bot) { if (G.gulls.length && G.deck.length <= G.gulls[0] && G.deck.length) { G.gulls.shift(); G.lock = 1; draw(whoHTML(p, `${p.name} envoie sa mouette\u00a0!`) + '<i class="im i-gull pji" style="margin:0 auto"></i>'); await gullGame(p); if (G !== g) return; G.lock = 0; } await botTurn(p); } else await myTurn();
     if (G !== g) return;
@@ -1130,6 +1131,39 @@ const ptsOf = p => { const l = sets(p); return sum(l.map(f => f.v)) * l.length; 
 const ptsBtn = () => { const l = rgs(), m = ptsOf(ME()), r = l.filter(x => x[1] > m).length; return `<button class="info pts" id="pts" data-k="pts" aria-label="Tes points, voir qui gagne"><span><b>${fmt(m)}</b> <small>pts</small></span>${l[0][1] ? `<u>${r ? r + 1 + 'e' : '1er'}</u>` : ''}</button>`; };
 const ptsSheet = () => { if (!G || G.first) return; modal(`<h2>Qui gagne\u00a0?</h2><div class="clt">${rgs().map(([p, v], i) => `<div class="${p === ME() ? 'moi' : ''}"><span>${i + 1}</span>${av(p.av, 38)}<span>${nm(p)}</span><b>${fmt(v)}</b></div>`).join('')}</div><p><b>3 poissons pareils</b> = des points.<br><b>2 familles</b> = points doublés.</p><button class="b bi" data-k="close">Fermer</button>`); };
 // premières parties : pas de duels, celui qui en a le plus prend le reste
+// la première vraie partie : une attaque nouvelle par tour, on la voit arriver et on l'essaie pour de vrai
+async function guide() {
+  const g = G, me = ME(), out = () => G !== g || g.gd > 8, B = document.body.classList, libre = () => !g.hold && !$('#fx').firstChild && !$('#famx') && !$('#modal').firstChild && !coaching(), N = () => sum(FISH.map(f => cnt(me, f.k)));
+  const fini = () => { g.gd = 9; g.guid = 0; me.harp = Math.max(me.harp, 2); me.gull = me.ink = 1; lecOff(); ls('lc_tip3_attaques', '1'); ls('lc_tip3_mouette', '1'); freshSteal(); }, O = { quit: fini }, tap = { tap: 1, quit: fini };
+  const essai = async (k, title, text, sub) => { // on revient au bouton tant que l'attaque n'est pas partie
+    for (let i = 0; me[k] && i < 4; i++) {
+      freshSteal(); await spot(`[data-k="att-${k}"]`, title, text, tap); if (out()) return; await until(() => $('.pickj .prs button') || libre()); if (out()) return; if (!$('.pickj .prs button')) continue;
+      await spot('.pickj .prs', 'À qui\u00a0?', sub, tap); if (out()) return; await until(libre); if (out()) return;
+    } };
+  if (g.gd === 0) { // le harpon, dès qu'un adversaire a une carte
+    const t = targets(me)[0]; if (!t) return; g.guid = 1; HURRY = 1; g.active; draw(whoHTML(t.to, `${t.to.name} a une carte`) + cardHTML(t.k, true)); await sleep(500); if (out()) return;
+    await spot(`#seat-${t.to.id}`, 'Regarde', `<b>${t.to.name}</b> a ${F[t.k].n.replace(/^Le /, 'un\u00a0').replace(/^La /, 'une\u00a0').replace(/^L’/, 'l’')}. Et si on lui prenait\u00a0?`, { btn: 'Oh oui\u00a0!', quit: fini }); if (out()) return;
+    await pop('vol'); if (out()) return; const n0 = N(); let vise = 0;
+    for (let i = 0; i < 4 && N() === n0; i++) {
+      me.harp = 2; freshSteal(); await spot('#hnow', i ? 'Encore\u00a0!' : 'Vole-le\u00a0!', i ? 'Raté. <b>Réessaie.</b>' : 'Prends ton <b>harpon</b>.', tap); if (out()) return;
+      await until(() => $('.pickh .prs button') || libre()); if (out()) return; if (!$('.pickh .prs button')) continue;
+      await spot('.pickh .prs', 'Quelle carte\u00a0?', '<b>Touche-la.</b>', tap); if (out()) return;
+      await until(() => { const e = $('#sea'), q = e && e._o && e._o(); return libre() || (q && (vise || q.st !== 'vise' || (q.wait <= 0 && Math.abs(q.x - q.X0) < q.cw * 1.7))); }); if (out()) return;
+      { const e = $('#sea'), q = e && e._o && e._o(); if (q && !vise && q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Je tire\u00a0!', quit: fini }); vise = 1; } if (out()) return;
+      await until(libre); if (out()) return;
+    }
+    me.harp = 2; freshSteal(); g.guid = 0; g.gd = 1; return;
+  }
+  if (g.gd === 1) { // la mouette : on la subit, puis on se venge
+    const p = g.players[g.active]; if (!p.bot || total(me) < 10) return; g.guid = 1; g.lock = 1; HURRY = 1; draw(whoHTML(p, `${p.name} envoie sa mouette\u00a0!`) + '<i class="im i-gull pji" style="margin:0 auto"></i>'); await gullGame(p); if (G !== g) return; g.lock = 0; await until(libre); if (out()) return; await sleep(400); if (out()) return;
+    await pop('gull'); if (out()) return; await essai('gull', 'Toi aussi\u00a0!', 'Envoie <b>ta mouette</b>. Elle vole 50.', '<b>Venge-toi.</b>'); if (out()) return;
+    me.gull = 0; freshSteal(); g.guid = 0; g.gd = 2; return;
+  }
+  { const p = g.players[g.active]; if (!p.bot || g.deck.length > 11 && Math.random() < .3) return; g.guid = 1; HURRY = 1; draw(whoHTML(p, `Au tour de ${p.name}`)); await sleep(300); if (out()) return; // le poulpe
+    await pop('ink'); if (out()) return; await essai('ink', 'Ton poulpe', 'Son encre fait <b>rater une vente</b> à un adversaire.', '<b>Choisis ta victime.</b>'); if (out()) return;
+    await spot('#hnow, #atks', 'Tu as tout\u00a0!', 'Utilise-les <b>quand tu veux</b>, même pendant une vente.<small>Je te les recharge\u00a0: une fois chacune par partie.</small>', { btn: 'À l’attaque\u00a0!', quit: fini }); if (out()) return; fini();
+  }
+}
 async function partage() {
   const g = G, l = openFam(); if (!l.length) return; g.lock = 1; play('horn', .8, 1.1); vib([50, 40, 90]);
   const r = l.map(f => { const w = [...g.players].sort((a, b) => cnt(b, f.k) - cnt(a, f.k) || total(b) - total(a))[0]; return [f, w, cnt(w, f.k)]; });
@@ -1207,7 +1241,7 @@ const cue = (t, sub = '') => { const s = $('#sbot'); if (s) s.innerHTML = `<div 
 const calm = (t, c = '') => { const s = $('#sbot'); if (s) s.innerHTML = `<span class="swipe cq ${c}"><b>${t}</b></span>`; };
 const ESSAI = '<span class="essai">Essai · ne compte pas</span>';
 async function doThrow(def, k) {
-  return throwGame(def, k, !!(G && G.first));
+  return throwGame(def, k, !!(G && (G.first || G.guid)));
 }
 const seaTop = (def, k, t) => `<div class="seat1">${av(def.av, 40)}<b>${t} ${F[k].n}</b></div>`;
 // ---------- le harpon : un seul toucher. Le bateau en haut, la carte passe dessous, le harpon met un instant à descendre : il faut tirer un peu avant.
@@ -1366,7 +1400,7 @@ const HR = () => new Date().getHours(), BETES = [
   { n: 'Le Thon de Noël', q: 'Du 24 au 26 décembre', lim: 1, w: 7, sp: 1, ok: () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26; }, t: 'Ho ho ho… glou.' },
 ];
 // ---------- les familles : 5 par partie, une de chaque rareté ; finir avec une famille fait gagner sa carte
-BETES.forEach((b, i) => { const f = { k: 'bt' + i, n: b.n, v: 1500, r: 5, t: b.t, q: b.q, ok: b.ok, w: b.w > 1 ? 1 : .3 }; ALL.push(f); F[f.k] = f; });
+BETES.forEach((b, i) => { const f = { k: 'bt' + i, n: b.n, v: 1000, r: 5, t: b.t, q: b.q, ok: b.ok, w: b.w > 1 ? 1 : .3 }; ALL.push(f); F[f.k] = f; });
 const alb = () => { if (!ls('lc_albm')) { ls('lc_albm', '1'); const o = {}; (ls('lc_bete') || '').split(',').filter(Boolean).forEach(x => { const [i, n] = x.split(':'); if (F['bt' + i]) o['bt' + i] = +n || 1; }); BASE.forEach(k => { if (ls('lc_nac_' + k)) o[k] = 4; }); ls('lc_alb', JSON.stringify(o)); } try { return JSON.parse(ls('lc_alb')) || {}; } catch (e) { return {}; } }; // reprend les créatures et les nacrées déjà gagnées
 const albLv = n => n >= 4 ? 3 : n >= 2 ? 2 : n ? 1 : 0; // 1 carte, 2 cartes, puis 4 : nacrée
 const albAdd = k => { const a = alb(), was = a[k] || 0; a[k] = was + 1; ls('lc_alb', JSON.stringify(a)); return { k, n: was + 1, neu: !was, up: albLv(was + 1) > albLv(was), lv: albLv(was + 1) }; };
@@ -1375,8 +1409,9 @@ const stars = n => `<span class="stars">${[1, 2, 3].map(i => `<i class="${albLv(
 const wpick = (l, w) => { let r = Math.random() * sum(l.map(w)); for (const x of l) if ((r -= w(x)) < 0) return x; return l[l.length - 1]; };
 function pickFams() {
   const a = alb(), last = (ls('lc_last') || '').split(','), pool = r => ALL.filter(f => f.r === r && (!f.ok || f.ok())), w = f => (f.w || 1) * (a[f.k] ? 1 : 2.4) * (last.includes(f.k) ? .3 : 1) * (VED[PORT()].includes(f.k) ? 3 : 1);
-  const out = [1, 2, 3, 4, 5].map(r => wpick(pool(r), w)); // au moins deux familles qui manquent, tant qu'il en reste
-  for (const r of shuffle([1, 2, 3, 4, 5])) { if (out.filter(f => !a[f.k]).length >= 2) break; const m = pool(r).filter(f => !a[f.k]); if (m.length && a[out[r - 1].k]) out[r - 1] = wpick(m, f => f.w || 1); }
+  const leg = !games() || ls('lc_leg') === '0' || Math.random() < .6; ls('lc_leg', leg ? '1' : '0'); // jamais deux parties de suite sans carte à 1 000
+  const rs = leg ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 4], out = []; for (const r of rs) out.push(wpick(pool(r).filter(f => !out.includes(f)), w));
+  for (const i of shuffle([0, 1, 2, 3, 4])) { if (out.filter(f => !a[f.k]).length >= 2) break; const m = pool(rs[i]).filter(f => !a[f.k] && !out.includes(f)); if (m.length && a[out[i].k]) out[i] = wpick(m, f => f.w || 1); } // au moins deux familles qui manquent, tant qu'il en reste
   return out.map(f => f.k);
 }
 const nextFams = () => { const l = (ls('lc_next') || '').split(',').filter(k => F[k] && (!F[k].ok || F[k].ok())); if (l.length === 5) return l; const n = pickFams(); ls('lc_next', n.join(',')); return n; };
@@ -1429,7 +1464,7 @@ async function stealNow() {
 }
 // ---------- les attaques : on en emporte 2 par partie, on en gagne une après chaque partie, les doubles les font monter de niveau
 const ATT = {
-  gull: { i: 'gull', n: 'Mouette', t: 'Envoie ta mouette', p: 'Elle vole 50 à un adversaire.' },
+  gull: { i: 'gull', n: 'Mouette', t: 'Envoie ta mouette', p: 'Elle vole 50. Il peut la chasser.' },
   ink: { i: 'poulpe', n: 'Poulpe', t: 'Envoie ton poulpe', p: 'Un adversaire rate une vente.' },
   crab: { i: 'crabe', n: 'Crabe', t: 'Envoie ton crabe', p: 'Il vole un harpon à un adversaire.' },
   spy: { i: 'lvue', n: 'Longue-vue', t: 'Qui veux-tu espionner\u00a0?', p: 'Tu vois l’argent d’un adversaire.' },
@@ -1479,6 +1514,10 @@ async function gullTo(p) {
   const b = w.firstChild, im = b.firstChild, s = seatEl(p).getBoundingClientRect(), m = seatEl(me).getBoundingClientRect(), tx = s.left + s.width / 2, ty = s.top + s.height * .5, x0 = m.left + 30, y0 = m.top, T = (x, y, z = 1, r = 0) => ({ transform: `translate(${x}px,${y}px) scale(${z}) rotate(${r}deg)` });
   const go = (k, d) => { b.animate(k, { duration: d / SPD, easing: 'cubic-bezier(.4,.1,.5,.95)', fill: 'forwards' }); return wt(d); };
   play('gull1', .7); vib(20); await go([T(x0 - 140, y0 + 60, .7), T(innerWidth * .25, (y0 + ty) / 2, 1), T(tx, ty, .9, 18)], 900); if (G !== g) return w.remove();
+  if (!g.guid && Math.random() < .35) { // il la voit venir
+    play('flip'); play('gull2', .7, 1.25); vib([40, 20, 40]); bump(p); floatTxt(seatEl(p).querySelector('.nm') || seatEl(p), 'Ouste\u00a0!', 'pos'); im.style.scale = '-1 1'; toast(`${p.name} a chassé ta mouette\u00a0!`);
+    await go([T(tx, ty, .9, -20), T(innerWidth * .5, ty - 60, .9, 60), T(innerWidth + 160, ty - 220, .8, 120)], 800); w.remove(); if (G === g) await wt(250); return;
+  }
   const got = mkB(v), c = document.createElement('div'); c.className = 'swag'; c.innerHTML = bill(got[0]); b.appendChild(c); play('gull2', .8, 1.1); play('bills'); vib([50, 30, 50]); im.style.scale = '-1 1';
   p.bills = spend(p.bills, v); p.vis = p.bills.length; setPurse(p, 0); floatTxt(seatEl(p), '−' + v, 'neg'); if (G.mx) G.mx[p.id] = Math.min(G.mx[p.id], total(p));
   const e = $('#money-me').getBoundingClientRect(); await go([T(tx, ty, .9), T(innerWidth * .4, (y0 + ty) / 2, 1.05), T(e.left, e.top, .8)], 850); if (G !== g) return w.remove();
@@ -1540,8 +1579,7 @@ async function harpoon1(att, def, k) {
 
 async function myTurn() {
   const me = ME(), g = G;
-  if (!G.train && nv() === 3 && !ls('lc_tip3_voler1')) draw(whoHTML(me, 'À toi\u00a0!')); if (!G.train && nv() === 3) await tip('voler1', 'Vole-les\u00a0!', `<span class="nvi" style="min-height:0">${HARP}</span>Touche <b>Voler</b>\u00a0: tu prends la carte d’un adversaire. <b>Quand tu veux.</b>`); if (G !== g) return;
-  if (!G.train && nv() > 2 && G.deck.length < (nv() === 3 ? 10 : 13)) await tip('attaques', 'Tes 2 attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
+  if (!G.train && nv() > 3 && G.deck.length < 13) await tip('attaques', 'Tes 2 attaques', G.eq.map(k => `<b>${ATT[k].n}</b>\u00a0: ${ATT[k].p[0].toLowerCase() + ATT[k].p.slice(1)}`).join('<br>')); if (G !== g) return;
   for (;;) {
     const tr = trades(me), open = G.deck.length; if (!open && !tr.length) return;
     draw(`${whoHTML(me, 'À toi\u00a0!')}

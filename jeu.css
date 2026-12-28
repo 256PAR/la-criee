@@ -1740,3 +1740,7 @@ body.lec:not(.v-billets) .bot .botbills{visibility:hidden!important}body.n-bille
 .trio{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0 2px}.trio .tl{width:54px;height:58px;border-radius:11px;background:linear-gradient(180deg,#FFD84A,#F39A12);box-shadow:0 0 0 2.5px #17264C;display:grid;place-items:center;flex:none;margin:0 2px}.trio .tl *{display:block}.trio .tl .im{width:48px!important;height:44px!important}@media (max-width:345px){.trio .tl{width:44px;height:50px}.trio .tl .im{width:40px!important;height:36px!important}}.trio b{font:400 1.25rem 'Titan One',sans-serif;color:#17264C;margin-left:8px;white-space:nowrap}
 .nvi{display:flex;gap:18px;align-items:center;justify-content:center;min-height:110px}.nvi .ih{width:92px;height:92px}.nvi .ai{width:92px;height:92px}.nvi .ai.i-gull{width:106px;height:85px}
 .setl .qui{margin-left:auto;font:900 .82rem Nunito,sans-serif;color:#33456E}
+
+/* ===== v70 : première partie guidée, les attaques arrivent une à une ===== */
+body.lec1:not(.v-vol) #hnow,body.lec1:not(.v-gull) [data-k="att-gull"],body.lec1:not(.v-ink) [data-k="att-ink"]{visibility:hidden!important}
+.goal .but.or{color:#FFD94A;box-shadow:0 0 0 3px #FFC928}

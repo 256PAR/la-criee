@@ -1268,7 +1268,7 @@ const MTX = {
   lots: ['Certaines caisses cachent <b>2 cartes pareilles</b>. Le gagnant prend les deux.', 'Si tu vois ×2, mise plus haut.'],
   pot: ['Les gains sont <b>doublés</b> pour les trois premiers.', 'Joue placé\u00a0: même 3e, tu récupères presque ta mise.'],
   mer: ['Tout le monde a <b>1 harpon de plus</b>.', 'Réunis vite 3 cartes pareilles\u00a0: on ne peut plus te les voler.'],
-  fete: ['Une famille vaut <b>2 fois plus de points</b>.', 'Vise-la en premier.']
+  fete: ['Une famille vaut <b>2 fois plus de points</b>.', 'Vise-la en premier. Avec une 2e\u00a0famille, ton total double encore\u00a0!']
 };
 const mTxt = k => G && G.rule === k && k === 'fete' ? `<b>${F[G.fete].n}</b> vaut <b>${fmt(F[G.fete].v)}</b> au lieu de ${fmt(F[G.fete].v0 || F[G.fete].v / 2)}.` : MTX[k][0];
 const mPic = (k, w = 100) => `<div class="mdv">${k === 'fete' && G && G.fete ? hsCard(G.fete, w + 14) : k === 'brume' ? fogCard(w + 14) : k === 'lots' ? hsCard(FISH[3].k, w) + '<span class="vs">+</span>' + hsCard(FISH[3].k, w) : k === 'pot' ? `<i class="im i-perle" style="width:${w * .8}px;height:${w * .8}px"></i><span class="vs">×2</span>` : HARP.repeat(G ? Math.min(4, ME().harp) : 3)}</div>`;
@@ -2111,7 +2111,7 @@ function end() {
   const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), PU = passe && portGain(), GF = giftEnd(), AS = place === 3 && G.sk === 'assur' && G.mise ? Math.round(G.mise * (G.skl > 1 ? 1 : .5)) : 0, PX = G.rule === 'pot' ? 2 : 1, PG = Math.round(4 * (G.mise || MISE[0]) * PART[place] * PX) + AS, PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
   play(first ? 'win' : 'lose'); if (first) { vib([50, 40, 80]); }
   // les étapes s'affichent une par une : familles, somme, multiplicateur, total
-  const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu" data-s="5">×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
+  const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc ${f.v0 ? 'fet' : ''}" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu fam" data-s="5">${n} familles ×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
   const opps = G.opps, got = sets(me).map(f => albAdd(f.k)), RU = RUN; HURRY = 1;
   if (got.length) setTimeout(() => { if (RU === RUN && $('.rank')) winCards(got); }, (got.length > 1 || rows.some(r => r.sets.length > 1) ? 4300 : 2900) / SPD);
   $('#app').innerHTML = `<div style="text-align:center;margin-top:${petit ? 6 : 12}px">${av(rows[0].p.av, petit ? 54 : 80)}

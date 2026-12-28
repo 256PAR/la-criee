@@ -4,7 +4,7 @@
   const q = new URLSearchParams(location.search), de = (q.get('de') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
   if (de === 'moi') s('lc_stat', '0'); // mon propre téléphone n'est pas compté
   if (de && de !== 'moi' && !g('lc_de')) s('lc_de', de);
-  const seul = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, vrai = /\.github\.io$/.test(location.hostname) && !navigator.webdriver;
+  const seul = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, vrai = /(\.github\.io|^(www\.)?lacriee\.app)$/.test(location.hostname) && !navigator.webdriver;
   const env = ev => { if (!vrai || g('lc_stat') === '0') return; try { navigator.sendBeacon(L, ev + '|' + (g('lc_de') || 'direct')); } catch (e) {} };
   // visite, premier jour, retour le lendemain, retour après une semaine : calculés sur le téléphone, sans identifiant
   const une = (k, ev) => { if (g('lc_neuf') === '1' && !(g('lc_nv') || '').includes(k)) { s('lc_nv', (g('lc_nv') || '') + k); env(ev); } }; // parcours d'un nouveau joueur, une fois par étape

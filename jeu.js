@@ -122,6 +122,10 @@ document.addEventListener('click', e => {
   if (k === 'rules') return rulesSheet();
   if (k === 'tro') return troSheet();
   if (k === 'gifts') return giftSheet();
+  if (k === 'shop') return shopSheet();
+  if (k === 'dpart') return void defPart();
+  if (k === 'defi' && defFait()) return defSheet();
+  if (k === 'compte') return modal(COMPTE);
   if (k === 'hnow') return void stealNow();
   if (/^att-/.test(k)) return void attNow(k.slice(4));
   if (k === 'pts') return ptsSheet();
@@ -130,7 +134,7 @@ document.addEventListener('click', e => {
   if (/^pay-/.test(k)) return attPay(k.slice(4));
   if (/^acc-/.test(k)) return accPay(+k.slice(4));
   if (/^voir-/.test(k)) return accVoir(RARE.find(r => r[0] === +k.slice(5)));
-  if (k === 'salle') { ls('lc_salle', ls('lc_salle') === '1' ? '' : '1'); play('got', .7); putPort(); return refait(giftSheet); }
+  if (k === 'salle') { ls('lc_salle', ls('lc_salle') === '1' ? '' : '1'); play('got', .7); putPort(); return refait(shopSheet); }
   if (k === 'racc') return accBuy();
   if (k === 'atts') return attSheet();
   if (/^eq-/.test(k)) { if (SKI[k.slice(3)]) ls('lc_sk', k.slice(3)); else attPut(k.slice(3)); play('card', .8); vib(12); const m = $('#modal .box'), y = m ? m.scrollTop : 0; attSheet(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } return; }
@@ -142,7 +146,7 @@ document.addEventListener('click', e => {
   if (k === 'sndamb') { AMB = !AMB; ls('lc_amb', AMB ? 'on' : 'off'); wakeAudio(); setAmb(sceneSnd); return soundSheet(); }
   if (k === 'rule') return ruleSheet();
   if (k === 'quit') return quitAsk();
-  if (k === 'quityes') { closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; MM++; PICK = null; return home(); }
+  if (k === 'quityes') { if (G && G.defi) defGarde({ n: G.defi.n, q: 1 }); closeModal(); $('#fx').innerHTML = ''; G = null; RUN++; MM++; PICK = null; return home(); }
   if (PICK) { const r = PICK; PICK = null; r(k); }
 });
 function clearFx() { document.querySelectorAll('.float,.toast,.flyer,.ptag,.wire,.emo,#gullw,#inkw').forEach(e => e.remove()); }
@@ -233,7 +237,7 @@ function showCard(k) {
 function albumCard2(k) { // depuis l'accueil : une carte à gagner dans la prochaine partie
   const f = F[k], n = alb()[k] || 0; modal(`<div class="tilt">${hsCard(k, 210, '', albLv(n) === 3)}</div>${n ? stars(n) : ''}<p><b>${RNAME[f.r]}</b> · ${f.t}</p><p>${n ? `Tu l’as <b>${n} fois</b>.` : '<b>Pas encore dans ton album.</b>'} Réunis-en 3 en partie pour la gagner.</p><button class="b bi" data-k="close">Fermer</button>`);
 }
-function quitAsk() { modal(`<h2>Pause</h2>${G && G.mise ? `<p>Si tu quittes, ta mise de ${perle(G.mise)} est perdue.</p>` : ''}<button class="b bo" data-k="close">Continuer</button><button class="b bi" data-k="sound">Sons</button><button class="b batk" data-k="quityes">Quitter</button>`); }
+function quitAsk() { modal(`<h2>Pause</h2>${G && G.defi ? '<p>Si tu quittes, ton essai du jour est perdu.</p>' : G && G.mise ? `<p>Si tu quittes, ta mise de ${perle(G.mise)} est perdue.</p>` : ''}<button class="b bo" data-k="close">Continuer</button><button class="b bi" data-k="sound">Sons</button><button class="b batk" data-k="quityes">Quitter</button>`); }
 async function tip(key, title, text) {
   if (G && G.first) return;
   if (ls('lc_tip3_' + key)) return;
@@ -319,7 +323,7 @@ const nextTxt = () => { const p = PORT(), n = NC - CP(); return ILE() < p ? 'Les
 const LOCK = '<svg width="24" height="28" viewBox="0 0 24 28"><path d="M6 13V9a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3.6"/><rect x="2" y="12" width="20" height="15" rx="4" fill="#fff"/></svg>';
 function troSheet() {
   const a = PORT(), x = ILE(), row = i => { DECOR(i); const o = i <= a, t = o ? 'button' : 'div', non = o && PER() < MISE[i]; return `<${t} class="prow ${i === x ? 'ici' : o ? 'fait' : 'loin'} ${non ? 'non' : ''}" ${o ? `data-k="ile-${i}"` : ''}><i class="pth p${i}"></i><div class="pin"><b>${o ? '' : LOCK}${PORTS[i][0]}</b><small>${non ? 'Pas assez de perles pour miser' : ileDon(i)}</small></div><span class="ms"><i>mise</i>${perle(MISE[i])}</span></${t}>`; };
-  modal(`<h2>Les îles</h2><p class="ptip">${a < PATRONS.length ? `<b>3\u00a0coupes, puis bats ${PATRONS[a][0]}</b>\u00a0: ${PORTS[a + 1][0].replace(/^L/, 'l')} s’ouvre, avec son attaque et son skill.` : 'Tu as battu tous les patrons\u00a0!'}</p><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div><p class="ptip"><small>Plus loin\u00a0: plus de perles à gagner, <b>adversaires plus forts</b>.${TAXE[x] ? ` Ici, le port garde ${TAXE[x]}\u00a0% des gains.` : ''}</small></p><button class="b bi" data-k="close">Fermer</button>`);
+  modal(`<h2>Les îles</h2><p class="ptip">${a < PATRONS.length ? `Gagne <b>3\u00a0coupes</b>, puis bats <b>${PATRONS[a][0]}</b>.<br><span class="cupn">${cups(CP())}</span>` : 'Tu as battu tous les patrons\u00a0!'}</p><div class="pmap">${PORTS.map((_, i) => row(i)).join('')}</div>${TAXE[x] ? `<p class="ptip"><small>Ici, le port garde ${TAXE[x]}\u00a0% des gains.</small></p>` : ''}<button class="b bi" data-k="close">Fermer</button>`);
   const m = $('#modal .pmap'), e = m && m.querySelector('.ici'); if (e) m.scrollTop = Math.max(0, e.offsetTop - m.offsetTop - 60);
 }
 function troEnd(place, boss) { // appelé une fois par partie
@@ -343,30 +347,30 @@ const EMO = { win: ['À moi\u00a0!', 'Haha\u00a0!', 'Merci bien', 'Yes\u00a0!'],
 const MALLE = () => `<svg viewBox="0 0 100 100"><path d="M10 46V30Q10 12 30 12H70Q90 12 90 30V46Z" fill="#E0A05A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 46H90V84Q90 90 84 90H16Q10 90 10 84Z" fill="#C97A36" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M26 13V89M74 13V89" stroke="${ZO}" stroke-width="13"/><path d="M26 15V87M74 15V87" stroke="#FFC928" stroke-width="5"/><rect x="39" y="37" width="22" height="24" rx="6" fill="#FFC928" stroke="${ZO}" stroke-width="5"/><path d="M50 46V53" stroke="${ZO}" stroke-width="6" stroke-linecap="round"/></svg>`;
 async function homeTour() {
   const vide = () => $('.home') && !G && !$('#modal').firstChild && !$('#fx').firstChild; if (ls('lc_acc') || !games() || NIV() < 4 || !vide()) return;
-  let fin = 0; const n = 6, quit = () => { fin = 1; ls('lc_acc', '1'); }, pas = async (i, sel, t, x, o = {}) => { if (fin || !vide()) { fin = 1; return; } await spot(sel, t, `${x}<small>${i} sur ${n}</small>`, { btn: 'Suivant', quit, ...o }); };
+  let fin = 0; const n = 5, quit = () => { fin = 1; ls('lc_acc', '1'); }, pas = async (i, sel, t, x, o = {}) => { if (fin || !vide()) { fin = 1; return; } await spot(sel, t, `${x}<small>${i} sur ${n}</small>`, { btn: 'Suivant', quit, ...o }); };
   await pas(1, '.home .tch.per', 'Tes perles', 'Tu en mises à chaque partie. <b>Le 1er prend le plus gros du pot.</b>');
   await pas(2, '.home .stepc[data-k="gifts"]', 'Cadeaux', `Chaque jour, une caisse avec <b>${PJO()}\u00a0perles</b>. Plus de perles\u00a0? Reviens le lendemain.`);
-  await pas(3, '.home .stepc[data-k="atts"]', 'Ta malle', `Tes attaques sont là\u00a0: ${attN('gull')}\u00a0Mouettes, ${attN('ink')}\u00a0Poulpes. <b>Quand elles s’épuisent, rachètes-en</b> avec tes perles.`);
-  await pas(4, '.home .stepc[data-k="album"]', 'Album', 'Réunis 3\u00a0poissons pareils\u00a0: <b>tu gagnes leur carte.</b>');
-  await pas(5, '.home .stepc[data-k="tro"]', 'Îles', 'Chaque île débloque <b>une attaque et un skill</b>. Gagne 3\u00a0coupes, puis bats le patron.');
+  await pas(3, '.home .stepc[data-k="atts"]', 'Ta malle', '<b>Tes attaques sont là.</b> Quand elles s’épuisent, rachètes-en avec tes perles.');
+  await pas(4, '.home .stepc[data-k="tro"]', 'Îles', 'Chaque île débloque <b>une attaque et un skill</b>. Gagne 3\u00a0coupes, puis bats le patron.');
   if (fin) return; ls('lc_acc', '1'); if (NEUF[4]) ls('lc_nivu', '4'); // l'écran « Tout le jeu » ferait doublon
-  await pas(6, '.home [data-k="play"]', 'À toi de jouer\u00a0!', `Ta mise est écrite ici\u00a0: <b>${fmt(MISE[ILE()])}\u00a0perles</b>.`, { btn: 'Compris' });
+  await pas(5, '.home [data-k="defi"]', 'Défi du jour', 'Une partie par jour, <b>les mêmes caisses pour tout le monde</b>. Partage ton score\u00a0!', { btn: 'Compris' });
 }
 function home() {
   HURRY = 1; lecOff(); unfete(); clearFx(); closeModal(); PICK = null; $('#fx').innerHTML = ''; ileRet();
   const best = +ls('lc_best2') || 0, xp = XP(), tro = TRO();
   stage(false); putPort(); const bs = bossNow(), nx = PORTS[PORT() + 1]; if (sceneSnd !== 'port') setAmb('port');
   $('#app').innerHTML = `<div class="home" style="display:contents"><div style="display:flex;align-items:center;justify-content:space-between">
-      <span class="hd1 ${NIV() < 4 ? 'cache' : ''}"><button class="tch ${bs ? 'pret' : ''}" data-k="tro" aria-label="${CP()} coupes sur ${NC}, voir les îles">${nx ? cups(CP()) : '<i class="im i-coupe"></i>'}</button><button class="tch per" data-k="gifts" aria-label="${PER()} perles"><i class="im i-perle"></i>${fmt(PER())}</button></span>
-      <span class="hd2"><button class="ic" data-k="rules" aria-label="Règles">?</button><button class="ic" data-k="sound" aria-label="Régler les sons">${sndIcon()}</button></span></div>
+      <span class="hd1 ${NIV() < 4 ? 'cache' : ''}"><button class="tch per" data-k="shop" aria-label="${PER()} perles"><i class="im i-perle"></i>${fmt(PER())}</button></span>
+      <span class="hd2"><button class="ic" data-k="rules" aria-label="Aide et réglages">?</button></span></div>
     <button class="logo" data-k="logo" aria-label="La Criée">${ART.logo}</button>
     <div class="hrow"><button class="hero" data-k="look" aria-label="Habiller mon marin"><span class="bd">${layersEy(LOOK())}</span><u>${PEN(16)}</u></button></div>
     <div class="sp"></div>
     <button class="b bo col ${bs ? 'def' : ''}" data-k="play" style="min-height:76px;font-size:${bs ? 1.42 : 2}rem">${bs ? `Défier ${bs.name}` : 'Jouer'}${NIV() > 3 ? `<span class="nvo">${PORTS[ILE()][0]} · mise ${perle(MISE[ILE()])}</span>` : ''}</button>
-    ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im mdi">${MALLE()}</i>Malle${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}<button class="stepc" data-k="album"><i class="im i-cheval-s"></i>Album</button>${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
+    ${NIV() > 3 ? defBtn() : ''}
+    ${NIV() < 4 ? '<div style="height:14px"></div>' : `<div class="tt ${NIV() < 3 ? 't1' : NIV() < 4 ? 't2' : ''}">${NIV() > 2 ? `<button class="stepc" data-k="gifts"><i class="im i-caisse"></i>Cadeaux${dayReady() && ls('lc_tuto4') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="atts"><i class="im mdi">${MALLE()}</i>Malle${ls('lc_attn') ? '<em>1</em>' : ''}</button>` : ''}${NIV() > 3 ? `<button class="stepc" data-k="tro"><i class="im mdi"><svg viewBox="0 0 100 100"><path d="M54 66Q50 40 40 26" fill="none" stroke="${ZO}" stroke-width="15" stroke-linecap="round"/><path d="M54 66Q50 40 40 26" fill="none" stroke="#C98243" stroke-width="6" stroke-linecap="round"/><path d="M40 28Q12 14 6 40Q22 30 40 28Q20 40 24 58Q32 38 40 28Q58 34 62 56Q68 32 40 28Q62 6 78 26Q58 20 40 28Z" fill="#46D97F" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M10 86Q26 60 54 60Q82 60 92 86Z" fill="#FFE27A" stroke="${ZO}" stroke-width="6" stroke-linejoin="round"/><path d="M2 88Q14 78 26 88T50 88T74 88T98 88" fill="none" stroke="#8FD8FF" stroke-width="8" stroke-linecap="round"/></svg></i>Îles</button>` : ''}</div>`}</div>`;
   if (ls('lc_fetei')) setTimeout(() => { if ($('.home') && !G && !$('#fx').firstChild) portUp().then(() => { if ($('.home') && !G) home(); }); }, 500);
   setTimeout(homeTour, 650);
-  ask().then(k => k === 'sans' ? (ls('lc_sans', 2), matchmaking()) : k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
+  ask().then(k => k === 'sans' ? (ls('lc_sans', 2), matchmaking()) : k === 'bas' ? (ls('lc_iret', ILE()), ls('lc_ile', ileBas()), ls('lc_next', ''), matchmaking()) : k === 'day' ? dayCrate() : k === 'defi' ? defi() : k === 'play' ? (ls('lc_name') ? startPlay() : askName()) : k === 'lecon' ? lesson(true) : k === 'bref' ? (closeModal(), tutorial(false)) : k === 'look' ? lookEdit() : home());
 }
 
 // ---------- tutoriel
@@ -467,9 +471,9 @@ function sousSheet(p) {
   if (!p || G.first || G.hold || $('#modal').firstChild || $('#fx').firstChild) return; const me = p === ME(); play('tap', .6);
   modal(me ? `<h2>Tes billets</h2>${grpBills(p.bills)}<p>En tout\u00a0: <b>${fmt(total(p))}</b></p><button class="b bi" data-k="close">Fermer</button>`
     : p.vu ? `<h2>${p.name}</h2>${grpBills(p.bills)}<p>En tout\u00a0: <b>${fmt(total(p))}</b></p><button class="b bi" data-k="close">Fermer</button>`
-    : `<h2>${p.name}</h2><p>Il lui reste <b>${plural(p.bills.length, 'billet')}</b>.<br>Leur valeur est cachée.</p><p>Au départ, il avait <b>${300 + sum(p.dep || [])}</b>\u00a0:</p>${grpBills([...START_BILLS, ...(p.dep || [])])}<button class="b bi" data-k="close">Fermer</button>`);
+    : `<h2>${p.name}</h2><p><b>${plural(p.bills.length, 'billet')}</b>, valeur cachée.<br>Au départ, il avait\u00a0:</p>${grpBills([...START_BILLS, ...(p.dep || [])])}<button class="b bi" data-k="close">Fermer</button>`);
 }
-function rulesSheet() { modal(`<h2>Comment jouer</h2><button class="b bo" data-k="lecon">Tutoriel</button><button class="b bi" data-k="bref">Règles en bref</button><button class="link" data-k="close">Fermer</button>`); }
+function rulesSheet() { modal(`<h2>Aide et réglages</h2><button class="b bo" data-k="lecon">Tutoriel</button><button class="b bi" data-k="bref">Règles en bref</button><button class="b bi" data-k="sound">Sons</button><button class="link" data-k="close">Fermer</button>`); }
 
 // ---------- recherche d'adversaires (ambiance)
 // ---------- mon marin : 5 calques 3D superposés
@@ -789,13 +793,16 @@ const wear = id => { const c = LOOK().slice(2).split('.'), r = RARE.find(x => x[
 const HARP_N = 3, RARE_N = 5, rares = () => (ls('lc_rare') || '').split(',').map(Number).filter(i => RARE.some(r => r[0] === i)), hasRare = id => rares().includes(id), games = () => +ls('lc_ng') || 0, bonusHarp = () => +ls('lc_hb') || 0;
 function winRare() { const m = RARN.filter(r => !hasRare(r[0])); if (!m.length) return null; const r = rnd(m); ls('lc_rare', [...rares(), r[0]].join(',')); return r; }
 function rareModal(r) { play('rev5', .9); vib([40, 40, 80, 40, 120]); modal(`<div class="rwin"><div class="rays r5 on"></div><span class="rbig">${objHTML(r)}</span></div><h2>${r[1]}\u00a0!</h2><p>Accessoire <b>${RARN.filter(x => hasRare(x[0])).length} sur ${RARN.length}</b></p><button class="b bo" data-k="wear${r[0]}">Porter</button><button class="b bi" data-k="close">Plus tard</button>`); }
-function giftSheet(msg = '') {
-  const n = games(), day = dayReady(), a = n % HARP_N, b = n % RARE_N, own = rares(), all = RARN.every(r => own.includes(r[0])), hb = bonusHarp(), bar = (v, m) => `<span class="gbar"><i style="width:${v / m * 100}%"></i><b>${v}/${m}</b></span>`, nx = RARE.find(r => !own.includes(r[0]));
-  modal(`<h2>Cadeaux</h2><div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div><div class="gl2"><button class="grow ${day ? 'on' : ''}" ${day ? 'data-k="day"' : 'disabled'}><i class="im i-caisse"></i><span><b>Caisse du jour</b><small>${day ? 'Perles, attaques et skin\u00a0!' : `Reviens dans ${minuit()}`}</small></span></button>
-    <div class="grow"><i class="im i-iharp"></i><span><b>${hb ? 'Harpon offert\u00a0: prêt\u00a0!' : 'Harpon offert'}</b>${bar(a, HARP_N)}</span></div>
-    ${all ? '' : `<button class="grow" data-k="racc"><span class="gth gto" style="display:grid;place-items:center;font:400 2.1rem 'Titan One',sans-serif;color:#7A4A1E">?</span><span><b>Accessoire surprise</b><small>${perle(300)}</small></span></button>`}</div>
-    <div class="sh3">Prestige<small>Pour frimer</small></div><div class="pres">${RARE.filter(r => r[4]).map(r => { const o = own.includes(r[0]), on = r[0] === 144 && ls('lc_salle') === '1'; return `<div class="shr ${o ? 'on' : ''}"><span class="pim">${objHTML(r)}</span><span><b>${r[1]}</b></span>${o ? `<button class="shb bleu" data-k="${r[0] === 144 ? 'salle' : 'wear' + r[0]}">${on ? 'Retirer' : r[0] === 144 ? 'Installer' : 'Porter'}</button>` : `<button class="shb" data-k="voir-${r[0]}">${perle(r[4])}</button>`}</div>`; }).join('')}</div>
-    <div class="grr gr8">${RARN.map(r => `<span class="${own.includes(r[0]) ? '' : 'no'}" title="${r[1]}">${objHTML(r)}</span>`).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
+function giftSheet() { // ce qui se gagne
+  const day = dayReady();
+  modal(`<h2>Cadeaux</h2><div class="gl2"><button class="grow ${day ? 'on' : ''}" ${day ? 'data-k="day"' : 'disabled'}><i class="im i-caisse"></i><span><b>Caisse du jour</b><small>${day ? 'Ouvre-la\u00a0!' : `Reviens dans ${minuit()}`}</small></span></button>
+    <button class="grow" data-k="album"><span class="fsh">${fishArt('cheval', true)}</span><span><b>Album</b><small>${albN()} sur ${ALL.length}</small></span></button>
+    <button class="grow" data-k="shop"><i class="im i-perle"></i><span><b>Boutique</b><small>Dépense tes perles</small></span></button></div><button class="b bi" data-k="close">Fermer</button>`);
+}
+function shopSheet(msg = '') { // ce qui s'achète, pour le style
+  const own = rares(), all = RARN.every(r => own.includes(r[0]));
+  modal(`<h2>Boutique</h2><div class="solde ${msg ? 'err' : ''}">${msg || perle(PER())}</div>${all ? '' : `<div class="gl2"><button class="grow" data-k="racc"><span class="gth gto" style="display:grid;place-items:center;font:400 2.1rem 'Titan One',sans-serif;color:#7A4A1E">?</span><span><b>Accessoire surprise</b><small>${perle(300)}</small></span></button></div>`}
+    <div class="sh3">Prestige<small>Pour frimer</small></div><div class="pres">${RARE.filter(r => r[4]).map(r => { const o = own.includes(r[0]), on = r[0] === 144 && ls('lc_salle') === '1'; return `<div class="shr ${o ? 'on' : ''}"><span class="pim">${objHTML(r)}</span><span><b>${r[1]}</b></span>${o ? `<button class="shb bleu" data-k="${r[0] === 144 ? 'salle' : 'wear' + r[0]}">${on ? 'Retirer' : r[0] === 144 ? 'Installer' : 'Porter'}</button>` : `<button class="shb" data-k="voir-${r[0]}">${perle(r[4])}</button>`}</div>`; }).join('')}</div><button class="b bi" data-k="close">Fermer</button>`);
 }
 // caisse du jour : trois coups, elle éclate, un accessoire ou un harpon en sort
 async function dayCrate() {
@@ -853,6 +860,32 @@ function makeOpp(taken) {
   const lv = Math.max(1, lvlOf(XP()) + Math.floor(Math.random() * 9) - 3);
   return { id: name, name, av: loupLook(taken, ELLES.test(name)), style: rnd(STYLES), lv };
 }
+// ---------- le défi du jour : mêmes caisses, mêmes adversaires, mêmes attaques pour tout le monde, un essai par jour
+const LIEN = 'https://256par.github.io/la-criee/?de=defi';
+const defN = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 28)) / 864e5) + 1; }; // le n° 1 est celui du 28 décembre 2026
+const graine = (n, f) => { let a = Math.imul(n + 7, 2654435761) >>> 0; const r0 = Math.random; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; try { return f(); } finally { Math.random = r0; } }; // le hasard du jour, le même sur tous les téléphones
+const defR = () => { try { const r = JSON.parse(ls('lc_defi')); return r && r.n === defN() ? r : null; } catch (e) { return null; } }, defFait = () => { const r = defR(); return !!r && (r.s !== undefined || r.q); }, defGarde = r => ls('lc_defi', JSON.stringify(r));
+const defBtn = () => { const r = defR(), f = defFait(); return `<button class="b defb ${f ? 'ok' : ''}" data-k="defi">${f ? `Défi du jour\u00a0: ${r.q ? 'abandonné' : fmt(r.s) + ' pts'}` : '<i class="im i-coupe"></i>Défi du jour'}</button>`; };
+const PLC = ['1er 🥇', '2e 🥈', '3e 🥉', '4e'], CAR = ['', '⬜', '🟩', '🟧', '🟪', '🟨'];
+const defTxt = r => `🐟 La Criée, défi n° ${r.n}\n${fmt(r.s).replace(/\u202f/g, ' ')} points · ${PLC[r.p]}\n${r.f.map(x => x[2] ? CAR[x[1]] : '⬛').join('')}\nTu fais mieux ?\n${LIEN}`;
+async function defPart() {
+  const r = defR(); if (!r || r.s === undefined) return; const text = defTxt(r);
+  if (navigator.share) try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Score copié\u00a0!', 'gold'); } catch (e) { modal(`<h2>Ton score</h2><textarea class="ptx" rows="6" readonly>${text}</textarea><p>Copie-le et envoie-le à tes amis.</p><button class="b bi" data-k="close">Fermer</button>`); const t = $('.ptx'); if (t) t.select(); }
+}
+function defSheet() {
+  const r = defR(); if (!r) return; play('tap', .6);
+  modal(r.q ? `<h2>Défi n°\u00a0${r.n}</h2><p>Tu l’as abandonné.<br>Prochain défi dans <b class="nw">${minuit()}</b>.</p><button class="b bi" data-k="close">Fermer</button>` : `<h2>Défi n°\u00a0${r.n}</h2><div class="dfs">${fmt(r.s)} pts</div><p><b>${PLC[r.p]}</b></p><div class="sq5">${r.f.map(x => `<span class="${x[2] ? 'g r' + x[1] : ''}">${fishArt(x[0], true)}</span>`).join('')}</div><button class="b bo" data-k="dpart">Partager mon score</button><p>Prochain défi dans <b class="nw">${minuit()}</b></p><button class="link" data-k="close">Fermer</button>`);
+}
+async function defi() {
+  if (defFait()) { home(); return defSheet(); } const n = defN(), r = defR(), e = r ? r.e || 0 : 0; if (e > 2) { defGarde({ n, q: 1 }); home(); return defSheet(); } defGarde({ n, e: e + 1 }); // une page fermée par erreur se relance, trois fois au plus
+  stage(false); room(); const token = ++MM; closeModal(); $('#fx').innerHTML = '';
+  const seats = graine(n, () => { const o = []; while (o.length < 3) o.push(makeOpp(o.flatMap(x => [x.name, x.av]))); const l = r => ALL.filter(f => f.r === r && !f.ok); o.defi = { n, fams: [1, 2, 3, 4].map(r => rnd(l(r)).k).concat('cheval'), eq: shuffle(['gull', 'ink', 'crab', 'spy', 'net']).slice(0, 2), regle: rnd(['norm', 'lots', 'mer', 'fete']) }; return o; }), D = seats.defi;
+  if (!await lobby(seats, token, 0)) return; const m = D.regle === 'norm' ? '' : RULES[D.regle].n;
+  $('#app').innerHTML = `<div class="goal" data-k="gogo"><h1>Défi du jour</h1><p class="but">Les mêmes caisses pour tout le monde.</p>${m ? `<p class="mdj">${m}\u00a0: ${D.regle === 'fete' ? 'une famille vaut double.' : RULES[D.regle].t.charAt(0).toLowerCase() + RULES[D.regle].t.slice(1)}</p>` : ''}<div class="gr">${D.fams.map((k, i) => `<span style="animation-delay:${i * .16}s">${hsCard(k, 92)}</span>`).join('')}</div></div>`;
+  play('riffle'); await Promise.race([sleep(3800), sleep(700).then(ask)]); PICK = null; if (token !== MM) return;
+  return wipe(() => graine(n + 5000, () => newGame(seats)));
+}
 async function matchmaking(keep = []) {
   if (sansAtt()) return; ileRet(); if (games() && PER() < MISE[ILE()]) return ileBas() < 0 ? demain() : tropCher();
   putPort(); stage(false); room(); const token = ++MM; closeModal(); $('#fx').innerHTML = ''; const seats = [...keep], a = alb();
@@ -875,15 +908,15 @@ function makeDeck() {
 }
 const depot = (r, on) => r.boss ? [100, ...Array(PORT()).fill(50)] : on && games() && ILE() > 3 ? [50] : []; // ce que l'île ajoute aux 300 de départ
 function newGame(opps, run = true) {
-  HURRY = 1; if (run) { const l = nextFams(); setFish(l); ls('lc_last', l.join(',')); ls('lc_next', ''); } else setFish(BASE);
+  const DF = opps.defi; HURRY = 1; if (DF) setFish(DF.fams); else if (run) { const l = nextFams(); setFish(l); ls('lc_last', l.join(',')); ls('lc_next', ''); } else setFish(BASE);
   const deck = makeDeck();
-  const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...depot(r, bot && run)], dep: depot(r, bot && run), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
-  const num = shuffle(deck.map((_, i) => i + 1)); const niv = run ? NIV() : 4; G = { niv, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
-  G.vrai = run && games() > 0; G.eq = G.vrai ? attEq() : ['gull', 'ink']; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? 1 : 0; // la première partie n'entame pas la malle
-  if (run && niv > 3) { const k = skNow(), l = skLv(k), me = G.players[0]; G.sk = k; G.skl = l; if (k === 'harp') me.harp += l; if (k === 'puff') me.puff += l; if (k === 'purse') for (let i = 0; i < l; i++) me.bills.push(50); }
-  G.inkB = niv > 2 ? 1 : 0; if (niv < 2) G.players.forEach(p => { p.harp = p.puff = 0; }); if (niv < 3) { G.gulls = []; for (const k of ATK) G.players[0][k] = 0; } if (run && niv > 3) setRule(G);
-  if (run && games()) { G.mise = MISE[ILE()]; G.ile = ILE(); perAdd(-G.mise); } lecOff(); if (run && niv === 3) { G.gulls = []; G.gd = 0; G.active = 1; document.body.classList.add('lec1'); }
-  if (run && niv > 1 && bonusHarp()) { G.hb = 1; G.players[0].harp++; const g0 = G, iv = setInterval(() => { if (G !== g0) return clearInterval(iv); if (!$('.bar') || $('#fx').firstChild) return; setTimeout(() => { if (G !== g0 || g0.hbt || $('#fx').firstChild || $('#modal').firstChild) return; g0.hbt = 1; clearInterval(iv); toast(`Harpon offert\u00a0: tu en as ${ME().harp}\u00a0!`, 'gold'); }, 700 / SPD); }, 200); }
+  const mk = (r, bot) => ({ ...r, bot, bills: [...START_BILLS, ...depot(r, bot && run && !DF)], dep: depot(r, bot && run && !DF), fish: {}, harp: r.boss ? 3 + Math.floor(PORT() / 2) : bot && run && !DF && games() && ILE() > 2 ? 3 : 2, puff: 1, kept: 0, gull: 1, ink: 0 });
+  const num = shuffle(deck.map((_, i) => i + 1)); const niv = run && !DF ? NIV() : 4; G = { niv, defi: DF, num, open: {}, players: [mk({ id: 'me', name: 'Toi', av: 'fermier' }, false), ...opps.map(o => mk(o, true))], deck, gulls: [9 + Math.floor(Math.random() * 4), ...(Math.random() < .4 ? [4 + Math.floor(Math.random() * 3)] : [])], morue: 0, endTurns: 0, active: 0, think: null, opps };
+  G.vrai = run && !DF && games() > 0; G.eq = DF ? DF.eq : G.vrai ? attEq() : ['gull', 'ink']; if (DF) G.lv = .6; for (const k of ATK) G.players[0][k] = G.eq.includes(k) ? 1 : 0; // la première partie n'entame pas la malle
+  if (run && !DF && niv > 3) { const k = skNow(), l = skLv(k), me = G.players[0]; G.sk = k; G.skl = l; if (k === 'harp') me.harp += l; if (k === 'puff') me.puff += l; if (k === 'purse') for (let i = 0; i < l; i++) me.bills.push(50); }
+  G.inkB = niv > 2 ? 1 : 0; if (niv < 2) G.players.forEach(p => { p.harp = p.puff = 0; }); if (niv < 3) { G.gulls = []; for (const k of ATK) G.players[0][k] = 0; } if (DF) { G.rule = null; G.roue = null; putRule(G, DF.regle); } else if (run && niv > 3) setRule(G);
+  if (run && !DF && games()) { G.mise = MISE[ILE()]; G.ile = ILE(); perAdd(-G.mise); } lecOff(); if (run && niv === 3) { G.gulls = []; G.gd = 0; G.active = 1; document.body.classList.add('lec1'); }
+  if (run && !DF && niv > 1 && bonusHarp()) { G.hb = 1; G.players[0].harp++; const g0 = G, iv = setInterval(() => { if (G !== g0) return clearInterval(iv); if (!$('.bar') || $('#fx').firstChild) return; setTimeout(() => { if (G !== g0 || g0.hbt || $('#fx').firstChild || $('#modal').firstChild) return; g0.hbt = 1; clearInterval(iv); toast(`Harpon offert\u00a0: tu en as ${ME().harp}\u00a0!`, 'gold'); }, 700 / SPD); }, 200); }
   
   if (run) loop();
 }
@@ -1195,7 +1228,7 @@ async function sayNeuf() { // une nouveauté, un écran, une phrase
 // points du moment : seulement les familles réunies
 const ptsOf = p => { const l = sets(p); return sum(l.map(f => f.v)) * l.length; }, rgs = () => G.players.map(p => [p, ptsOf(p)]).sort((a, b) => b[1] - a[1]);
 const ptsBtn = () => { const l = rgs(), m = ptsOf(ME()), r = l.filter(x => x[1] > m).length; return `<button class="info pts" id="pts" data-k="pts" aria-label="Tes points, voir qui gagne"><span><b>${fmt(m)}</b> <small>pts</small></span>${l[0][1] ? `<u>${r ? r + 1 + 'e' : '1er'}</u>` : ''}</button>`; };
-const ptsSheet = () => { if (!G || G.first) return; modal(`<h2>Qui gagne\u00a0?</h2><div class="clt">${rgs().map(([p, v], i) => `<div class="${p === ME() ? 'moi' : ''}"><span>${i + 1}</span>${av(p.av, 38)}<span>${nm(p)}</span><b>${fmt(v)}</b></div>`).join('')}</div><p><b>3 poissons pareils</b> = des points.<br><b>2 familles</b> = points ×2, <b>3</b> = ×3…</p><button class="b bi" data-k="close">Fermer</button>`); };
+const ptsSheet = () => { if (!G || G.first) return; modal(`<h2>Qui gagne\u00a0?</h2><div class="clt">${rgs().map(([p, v], i) => `<div class="${p === ME() ? 'moi' : ''}"><span>${i + 1}</span>${av(p.av, 38)}<span>${nm(p)}</span><b>${fmt(v)}</b></div>`).join('')}</div><p><b>2 familles</b> : ×2<br><b>3 familles</b> : ×3</p><button class="b bi" data-k="close">Fermer</button>`); };
 // premières parties : pas de duels, celui qui en a le plus prend le reste
 // la première vraie partie : une attaque nouvelle par tour, on la voit arriver et on l'essaie pour de vrai
 async function guide() {
@@ -1292,7 +1325,7 @@ const relCout = g => g.mise && !g.rel ? Math.max(10, Math.round(g.mise * .2 / 10
 function undoRule(g) { if (g.rule === 'mer') g.players.forEach(p => { p.harp--; }); if (g.rule === 'fete') { unfete(); g.fete = null; } const k = g.rule || 'norm'; g.rule = null; g.roue = rnd(ROUE.map((_, i) => i).filter(i => ROUE[i] !== k)); }
 async function sayRule() { // reste affiché jusqu'au toucher : on a le temps de lire
   const g = G, k = G.rule || 'norm', rc = relCout(g), peut = rc && PER() >= rc; draw(''); play('horn', .7, 1.1); vib([30, 30, 60]);
-  $('#fx').innerHTML = `<div class="fx gfx mdx"><span class="mdk">Mode de cette partie</span><h1>${k === 'norm' ? 'Partie normale' : RULES[k].n}</h1>${mPic(k)}<p class="mdt">${mTxt(k)}</p><p class="tuy"><b>Conseil\u00a0:</b> ${MTX[k][1]}</p><button class="b bo" data-k="mok" style="width:min(80vw,320px)">C’est parti\u00a0!</button>${peut ? `<button class="relb" data-k="rel">Un autre mode ${perle(rc)}</button>` : ''}</div>`;
+  $('#fx').innerHTML = `<div class="fx gfx mdx"><h1>${k === 'norm' ? 'Partie normale' : RULES[k].n}</h1>${mPic(k)}<p class="mdt">${mTxt(k)}</p><button class="b bo" data-k="mok" style="width:min(80vw,320px)">C’est parti\u00a0!</button>${peut ? `<button class="relb" data-k="rel">Un autre mode ${perle(rc)}</button>` : ''}</div>`;
   let c; do { c = await ask(); if (G !== g) return; } while (c !== 'mok' && c !== 'rel'); $('#fx').innerHTML = ''; if (c === 'rel') { g.rel = 1; perAdd(-rc); play('got', .7); undoRule(g); return 'rel'; }
 }
 const fogCard = (w = 104, id = '') => `<div class="cd r1 fog ${w < 120 ? 'sm2' : ''}" ${id ? `id="${id}"` : ''} style="--w:${w}px"><span class="cbg"><span class="win"></span></span><span class="art fq">?</span><span class="pl"><span class="cname">Mystère</span></span></div>`;
@@ -1567,11 +1600,12 @@ const mesPer = () => `<div class="mper">Tu as <b>${perle(PER())}</b></div>`;
 const btnAch = (k, p, t) => PER() < p ? `<span class="shb peu">${perle(p)}<em>il manque ${fmt(p - PER())}</em></span>` : `<button class="shb" data-k="buy-${k}">${t}${perle(p)}</button>`;
 function attSheet() { // ma malle : ce que j'ai, ce que j'emporte, ce que je peux racheter
   ls('lc_attn', ''); const e = attEq(), sk = skNow(), ms = SKK.filter(skLv), P = PORT(), vis = ATK.filter(k => attN(k) || P >= ATT[k].at), fut = [1, 2, 3, 4, 5].filter(i => i > P);
-  const lock = (k, i) => `<div class="shr non">${ICO(k)}<span><b>${NOM(k)}</b><small>${SKI[k] ? SKI[k].p(1) : ATT[k].p}</small></span><span class="shk">Ouvre<br>${PORTS[i][0]}</span></div>`;
+  const lock = (k, i) => `<div class="mrow non">${ICO(k)}<span><b>${NOM(k)}</b><small>${SKI[k] ? SKI[k].p(1) : ATT[k].p}</small></span><span class="shk">${PORTS[i][0]}</span></div>`;
+  const row = (k, on, nom, txt, p, plus, vide) => `<div class="mrow ${on ? 'on' : ''} ${vide ? 'vide' : ''}" data-a="${k}" ${on || vide ? '' : `data-k="eq-${k}" role="button" tabindex="0"`} aria-label="${NOM(k)}${on ? ', choisi' : ''}">${ICO(k)}<span><b>${nom}</b><small>${txt}</small></span>${p ? btnAch(k, p, plus) : ''}</div>`;
   modal(`<h2>Ta malle</h2>${mesPer()}
-    <div class="sh3">Attaques<small>Emportes-en 2</small></div><div class="shl">${vis.map(k => { const n = attN(k), on = e.includes(k), p = prix(k); return `<div class="shr ${on ? 'on' : ''} ${n ? '' : 'vide'}" data-a="${k}">${aIco(k)}<span><b>${ATT[k].n} <i class="stk">×${n}</i></b><small>${ATT[k].p}</small></span>${on ? '<span class="shp">✓ Choisie</span>' : n ? `<button class="shb bleu" data-k="eq-${k}">Choisir</button>` : '<span class="shk">Vide</span>'}<div class="shu"><span>${p ? `Lot de ${LOT}` : `Rachat\u00a0: ouvre ${PORTS[ATT[k].at][0].replace(/^L/, 'l')}`}</span>${p ? btnAch(k, p, `+${LOT} `) : ''}</div></div>`; }).join('')}</div>
-    <div class="sh3">Ton skill<small>1 par partie</small></div><div class="shl">${ms.length ? ms.map(k => { const l = skLv(k), on = k === sk, p = prix(k); return `<div class="shr ${on ? 'on' : ''}" data-a="${k}">${skIco(k)}<span><b>${SKI[k].n}</b><small>${SKI[k].p(l)}</small></span>${on ? '<span class="shp">✓ Choisi</span>' : `<button class="shb bleu" data-k="eq-${k}">Choisir</button>`}<div class="shu"><span>${l < 2 ? `Niveau 2\u00a0: ${SKI[k].p(2)}` : 'Au maximum'}</span>${p ? btnAch(k, p, 'Améliorer') : ''}</div></div>`; }).join('') : `<div class="shr non"><span></span><span><small>Ton premier skill t’attend à ${PORTS[1][0].replace(/^L/, 'l')}.</small></span></div>`}</div>
-    ${fut.length ? `<div class="sh3">À débloquer<small>Sur les îles</small></div><div class="shl">${fut.map(i => (attN(ileAtt(i)) ? '' : lock(ileAtt(i), i)) + lock(ileSk(i), i)).join('')}</div>` : ''}
+    <div class="sh3">Attaques<small>Choisis-en 2</small></div><div class="shl">${vis.map(k => { const n = attN(k); return row(k, e.includes(k), `${ATT[k].n} <i class="stk">×${n}</i>`, ATT[k].p, prix(k), `+${LOT} `, !n); }).join('')}</div>
+    ${ms.length ? `<div class="sh3">Skill<small>Choisis-en 1</small></div><div class="shl">${ms.map(k => row(k, k === sk, SKI[k].n, SKI[k].p(skLv(k)), prix(k), 'Niveau 2', 0)).join('')}</div>` : ''}
+    ${fut.length ? `<div class="sh3">Prochaine île<small>${PORTS[fut[0]][0]}</small></div><div class="shl">${(attN(ileAtt(fut[0])) ? '' : lock(ileAtt(fut[0]), fut[0])) + lock(ileSk(fut[0]), fut[0])}</div>`.replace(/<span class="shk">[^<]*<\/span>/g, '<span></span>') : ''}
     <button class="b bi" data-k="close">Fermer</button>`);
 }
 const refait = f => { const m = $('#modal .box'), y = m ? m.scrollTop : 0; f(); const n = $('#modal .box'); if (n) { n.style.animation = 'none'; n.scrollTop = y; } };
@@ -1585,7 +1619,7 @@ function attBuy(k) { // on montre le compte avant de payer
 function attPay(k) {
   const p = prix(k); if (!p || manque(p)) return attSheet(); const l = LV(k); perAdd(-p);
   if (SKI[k]) ls('lc_skl', JSON.stringify({ ...skO(), [k]: l + 1 })); else { malAdd(k, LOT); ls('lc_sans', ''); if (attEq().length < 2) attPut(k); } const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER());
-  play('got', .9); vib([30, 30, 70]); attSheet(); burst(innerWidth / 2, innerHeight * .45, 24, 1); const c = $(`.shr[data-a="${k}"]`); if (c) { c.scrollIntoView({ block: 'center' }); if (!REDUCE()) c.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: 420, iterations: 2 }); }
+  play('got', .9); vib([30, 30, 70]); attSheet(); burst(innerWidth / 2, innerHeight * .45, 24, 1); const c = $(`.mrow[data-a="${k}"]`); if (c) { c.scrollIntoView({ block: 'center' }); if (!REDUCE()) c.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], { duration: 420, iterations: 2 }); }
 }
 const ACP = 500; // un accessoire choisi ; au hasard, c'est 300
 function accVoir(r) {
@@ -1597,7 +1631,7 @@ function accPay(id) {
   const r = RARE.find(x => x[0] === id); if (!r || hasRare(id) || manque(r[4] || ACP)) return; perAdd(-(r[4] || ACP)); ls('lc_rare', [...rares(), id].join(',')); closeModal(); if (id === 144) { ls('lc_salle', '1'); putPort(); play('rev5', .9); vib([40, 40, 120]); home(); burst(innerWidth / 2, innerHeight * .35, 50, 1.6); return; } ls('lc_look', wear(id)); play('got', .9); vib([30, 30, 70]); lookEdit().catch(() => {}); burst(innerWidth / 2, innerHeight * .35, 30, 1.2);
 }
 function accBuy() { // un accessoire au hasard
-  const m = manque(300); if (m) { play('miss', .5); return refait(() => giftSheet(m)); } const r = winRare(); if (!r) return; perAdd(-300); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER()); rareModal(r);
+  const m = manque(300); if (m) { play('miss', .5); return refait(() => shopSheet(m)); } const r = winRare(); if (!r) return; perAdd(-300); const h = $('.tch.per'); if (h) h.lastChild.textContent = fmt(PER()); rareModal(r);
 }
 const krakMine = () => FISH.filter(f => cnt(ME(), f.k) && cnt(ME(), f.k) < SET), krakTo = () => targets(ME()).filter(t => krakMine().some(f => f.k !== t.k) && cnt(t.to, t.k) < SET);
 const attLibre = k => k === 'krak' ? krakTo().length > 0 : k === 'net' ? !ME().filet : k === 'lamp' ? G.num.some(q => !(G.peek || {})[q]) : attTo(k).length > 0;
@@ -2119,6 +2153,7 @@ async function volePuis(p, to, k) {
 }
 
 // ---------- fin
+let COMPTE = '';
 function end() {
   const T9 = 1100 / SPD;
   clearFx();
@@ -2126,7 +2161,9 @@ function end() {
   const me = ME(), mySc = score(me), place = rows.findIndex(r => r.p === me), first = place === 0;
   const best = +ls('lc_best2') || 0; const rec = mySc > best; if (rec) ls('lc_best2', mySc);
   const xp0 = XP(), gain = 40 + [120, 70, 40, 20][place] + Math.floor(mySc / 25); ls('lc_xp', xp0 + gain);
-  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), T = troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), PU = passe && portGain(), GF = giftEnd(), AS = place === 3 && G.sk === 'assur' && G.mise ? Math.round(G.mise * (G.skl > 1 ? 1 : .5)) : 0, PX = G.rule === 'pot' ? 2 : 1, TX = G.mise ? TAXE[G.ile || 0] : 0, PG = Math.round(4 * (G.mise || MISE[0]) * PART[place] * PX * (1 - TX / 100)) + AS, PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
+  const up = lvlOf(xp0 + gain) > lvlOf(xp0), bossP = G.players.find(p => p.boss), DF = G.defi, T = DF ? { d: 0, n: TRO(), w: 0, c: 0 } : troEnd(place, bossP), passe = !!bossP && place < rows.findIndex(r => r.p === bossP), PU = passe && portGain(), GF = giftEnd(), AS = place === 3 && G.sk === 'assur' && G.mise ? Math.round(G.mise * (G.skl > 1 ? 1 : .5)) : 0, PX = G.rule === 'pot' ? 2 : 1, TX = G.mise ? TAXE[G.ile || 0] : 0, PG = DF ? 100 : Math.round(4 * (G.mise || MISE[0]) * PART[place] * PX * (1 - TX / 100)) + AS, PM = G.mise || 0, PS = perAdd(PG), IR = ileRet(), N9 = NIV(), neuf = ls('lc_niv') !== '4' && +ls('lc_nivu') < N9 && NEUF[N9], petit = G.niv < 4;
+  if (DF) defGarde({ n: DF.n, s: mySc, p: place, f: FISH.map(f => [f.k, f.r, cnt(me, f.k) === SET ? 1 : 0]) });
+  COMPTE = `<h2>Tes perles</h2><table class="cpt"><tr><td>Ta mise</td><td>−\u00a0${perle(PM)}</td></tr><tr><td>${AS ? 'Assurance' : PX > 1 ? 'Gains, pot doublé' : 'Gains'}</td><td>+\u00a0${perle(PG)}</td></tr><tr><td>Tu as maintenant</td><td>${perle(PS)}</td></tr></table>${TX && PG > AS ? `<p>Le port a gardé ${TX}\u00a0% des gains.</p>` : ''}<button class="b bi" data-k="close">Fermer</button>`;
   play(first ? 'win' : 'lose'); if (first) { vib([50, 40, 80]); }
   // les étapes s'affichent une par une : familles, somme, multiplicateur, total
   const calc = r => { const n = r.sets.length, d = pairs(r.p); let s = 0; const it = r.sets.map((f, i) => `${i ? '<span data-s="' + s + '">+</span>' : ''}<span class="fc ${f.v0 ? 'fet' : ''}" data-s="${s++}">${fishArt(f.k, true)}${fmt(f.v)}</span>`); if (n > 1) it.push(`<span class="mu fam" data-s="5">${n} familles ×${n}</span>`); if (d.length) it.push(`<span class="fc" data-s="6">+ ${plural(d.length, 'paire')} ${fmt(sum(d.map(f => f.v / 2)))}</span>`); return it.join('') || '<span class="nof">Aucune famille</span>'; };
@@ -2134,14 +2171,14 @@ function end() {
   if (got.length) setTimeout(() => { if (RU === RUN && $('.rank')) winCards(got); }, (got.length > 1 || rows.some(r => r.sets.length > 1) ? 4300 : 2900) / SPD);
   $('#app').innerHTML = `<div style="text-align:center;margin-top:${petit ? 6 : 12}px">${av(rows[0].p.av, petit ? 54 : 80)}
       <h1 style="font-size:2.2rem;margin-top:8px;color:var(--gd);animation:popin .4s ease-out both">${first ? 'Tu gagnes\u00a0!' : rows[0].p.name + ' gagne\u00a0!'}</h1>
-      ${passe ? '' : `<div class="fin58">${petit ? '' : PORT() < PATRONS.length ? cups(CP(), T.c) : ''}<span>${petit ? (neuf ? `Débloqué\u00a0: <b>${neuf[1]}</b>\u00a0!` : 'Bravo\u00a0!') : bossP ? `<b>${bossP.name}</b> reste devant` : nextTxt()}</span></div>`}</div>
-    <div class="how">${petit ? '2 familles <i>=</i> points ×2, 3 <i>=</i> ×3…' : 'Total des familles <i>×</i> nombre de familles'}${rows.some((r, i) => i && r.s === rows[i - 1].s) ? '<br>Égalité\u00a0: le plus riche passe devant' : ''}</div>
+      ${passe ? '' : `<div class="fin58">${petit || DF ? '' : PORT() < PATRONS.length ? cups(CP(), T.c) : ''}<span>${DF ? `Défi du jour n°\u00a0${DF.n}` : petit ? (neuf ? `Débloqué\u00a0: <b>${neuf[1]}</b>\u00a0!` : 'Bravo\u00a0!') : bossP ? `<b>${bossP.name}</b> reste devant` : nextTxt()}</span></div>`}</div>
+    <div class="how">${petit ? '2 familles <i>=</i> points ×2, 3 <i>=</i> ×3…' : ''}${rows.some((r, i) => i && r.s === rows[i - 1].s) ? `${petit ? '<br>' : ''}Égalité\u00a0: le plus riche passe devant` : ''}</div>
     <div class="rank v20">${rows.map((r, i) => `<div class="rk ${r.p === me ? 'me1' : ''}" style="animation:slideup .3s ease-out ${i * .08}s both"><span class="p">${i + 1}</span>${av(r.p.av, 36)}
       <span class="n">${nm(r.p)}</span>
       <span class="s" data-n="${r.s}" data-b="${sum(r.sets.map(f => f.v))}">0</span><div class="calc">${calc(r)}</div></div>`).join('')}</div>
-    <div class="endg gp"><span class="gper ${PG ? PG < PM ? 'moins' : '' : 'nul'}">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>${PM && PG ? `${AS ? 'Assurance' : PX > 1 ? 'Pot doublé' : `sur ${fmt(PM)} misés`} · ` : ''}${TX && PG > AS ? `port ${TX}\u00a0% · ` : ''}il te reste ${fmt(PS)}</small></span></div>
+    <div class="endg gp">${PM ? `<button class="gper ${PG ? PG < PM ? 'moins' : '' : 'nul'}" data-k="compte">${PG ? '+' + perle(PG) : 'Mise perdue'}<small>détail</small></button>` : `<span class="gper">+${perle(PG)}</span>`}</div>
     <div class="sp"></div>
-    <button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${games() === 1 && !ls('lc_acc') ? 'Continuer' : (passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche') + `<span class="nvo">mise ${perle(MISE[ILE()])}</span>`}</button>
+    ${DF ? '<button class="b bo" data-k="part" style="min-height:66px;font-size:1.6rem">Partager mon score</button>' : `<button class="b bo" data-k="again" style="min-height:66px;font-size:${!passe && bossNow() ? 1.4 : 1.7}rem">${games() === 1 && !ls('lc_acc') ? 'Continuer' : (passe ? 'Rejouer' : bossNow() ? `Défier ${bossNow().name}` : neuf ? 'Rejouer' : 'Revanche') + `<span class="nvo">mise ${perle(MISE[ILE()])}</span>`}</button>`}
     <button class="link" data-k="home" style="margin-top:8px">Accueil</button>`;
   if (GF.r) setTimeout(() => { if ($('#xpb')) rareModal(GF.r); }, 2600 / SPD);
   setTimeout(() => { if (RU === RUN && $('.gper')) play(PG ? 'got' : 'miss', .5); }, 1400 / SPD);
@@ -2152,6 +2189,7 @@ function end() {
     (async () => { await w(900); for (let s = 0; s < 7; s++) { if (!root.isConnected || run !== RUN) return; const l = [...root.querySelectorAll(`[data-s="${s}"]`)]; if (!l.length) continue; l.forEach(e => e.classList.add('in')); play(s === 5 ? 'mult' : 'pts', .9, 1 + Math.min(s, 4) * .12); if (s === 5) vib([20, 30, 50]);
         root.querySelectorAll('.rk').forEach(rk => { const e = rk.querySelector('.s'), has = rk.querySelector(`[data-s="${s}"]`); if (!has) return; const cur = +(e.dataset.c || 0), to = s < 5 ? [...rk.querySelectorAll('.fc.in')].reduce((q, x) => q + +x.textContent.replace(/\D/g, ''), 0) : +e.dataset.n; e.dataset.c = to; roll(e, cur, to, (s === 5 ? 650 : 260) / SPD); }); await w(s === 5 ? 900 : 480); } })(); }
   ask().then(async k => {
+    while (k === 'part') { defPart(); k = await ask(); }
     if (ls('lc_fetei')) await portUp(); // parti avant la fête : on la montre d'abord
     if (k !== 'again' || (games() === 1 && !ls('lc_acc'))) return home(); // après la toute première partie : l'accueil, et sa visite
     // certains restent, d'autres partent

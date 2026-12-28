@@ -238,7 +238,7 @@ async function tip(key, title, text) {
   if (G && G.first) return;
   if (ls('lc_tip3_' + key)) return;
   modal(`<h2>${title}</h2><p>${text}</p><button class="b bo" data-k="tipok">OK</button>`, false);
-  await new Promise(r => { $('#modal .b').onclick = e => { e.stopPropagation(); play('tap'); r(); }; }); ls('lc_tip3_' + key, '1'); closeModal(); // sa propre écoute : une surenchère au même instant ne peut plus la bloquer
+  await new Promise(r => { const b = $('#modal .b'), iv = setInterval(() => { if (!b.isConnected) { clearInterval(iv); r(); } }, 200); b.onclick = e => { e.stopPropagation(); clearInterval(iv); play('tap'); r(); }; }); ls('lc_tip3_' + key, '1'); closeModal(); // sa propre écoute : une surenchère au même instant ne peut plus la bloquer
 }
 
 // ---------- chargement au lancement
@@ -399,11 +399,12 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
     d.innerHTML = `<i class="sh"></i><i class="sh"></i><i class="sh"></i><i class="sh"></i><i class="hole"></i><div class="cbub"><span class="cf">${fishArt('cheval', true)}</span><h2>${title}</h2><p>${text}</p>${o.tap ? '' : `<button class="b bo" type="button">${o.btn || 'Compris'}</button>`}</div>${o.tap ? `<span class="chand">${HAND}</span>` : ''}<button class="cskip" type="button">Passer</button>`;
     const m = $('#modal'); m.innerHTML = ''; m.appendChild(d); play('ready', .5); vib(10);
     const sh = [...d.querySelectorAll('.sh')], hole = d.querySelector('.hole'), bub = d.querySelector('.cbub'), hand = d.querySelector('.chand');
-    const box = () => { if (o.rect) return o.rect(); if (!sel) return null; const l = [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect()).filter(r => r.width); if (!l.length) return null;
+    let fini = 0, perdu = performance.now(); const box = () => { if (o.rect) return o.rect(); if (!sel) return null; const l = [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect()).filter(r => r.width); if (!l.length) return null;
       const a = Math.min(...l.map(r => r.left)), b = Math.min(...l.map(r => r.top)), c = Math.max(...l.map(r => r.right)), e = Math.max(...l.map(r => r.bottom)); return { left: a, top: b, right: c, bottom: e }; };
     const put = (e, x, y, w, h) => { e.style.cssText = `left:${x}px;top:${y}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`; };
     const place = () => {
-      if (!d.isConnected) return; const W = innerWidth, H = innerHeight, r = box(), bh = bub.offsetHeight;
+      if (fini) return; if (!d.isConnected) { fini = 1; document.removeEventListener('click', cap, true); return res(); } const W = innerWidth, H = innerHeight, r = box(), bh = bub.offsetHeight;
+      if (o.tap && sel) { const t = performance.now(), q = r && document.elementsFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2).find(e => !d.contains(e)), ok = r && (document.querySelectorAll(sel).length > 1 || !q || !q.closest('#fx') || q.closest(sel)); if (ok) perdu = t; else if (t - perdu > 500) { end(); return res(); } }
       if (!r) { put(sh[0], 0, 0, W, H); for (const s of sh.slice(1)) put(s, 0, 0, 0, 0); hole.style.display = 'none'; bub.style.top = Math.max(20, (H - bh) / 2) + 'px'; }
       else { const p = 8, x = Math.max(4, r.left - p), y = Math.max(4, r.top - p), x2 = Math.min(W - 4, r.right + p), y2 = Math.min(H - 4, r.bottom + p);
         put(sh[0], 0, 0, W, y); put(sh[1], 0, y2, W, H - y2); put(sh[2], 0, y, x, y2 - y); put(sh[3], x2, y, W - x2, y2 - y); put(hole, x, y, x2 - x, y2 - y);
@@ -411,7 +412,7 @@ function spot(sel, title, text, o = {}) { // o.tap : il faut toucher l'endroit �
         if (hand) { hand.style.left = Math.min(W - 70, (x + x2) / 2 - 20) + 'px'; hand.style.top = Math.min(H - 66, y2 - 22) + 'px'; } }
       requestAnimationFrame(place);
     };
-    const end = () => { document.removeEventListener('click', cap, true); d.remove(); };
+    const end = () => { fini = 1; document.removeEventListener('click', cap, true); d.remove(); };
     const cap = e => { if (!d.isConnected) return document.removeEventListener('click', cap, true); if (HAP && HAP.contains(e.target)) return; if (o.tap && !d.contains(e.target)) { if (sel && !(e.target.closest && e.target.closest(sel))) { e.stopPropagation(); e.preventDefault(); return; } end(); res(); } }; // le toucher continue vers le vrai bouton
     document.addEventListener('click', cap, true);
     d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.cskip')) { play('tap', .7); end(); if (o.quit) { o.quit(); return res(); } return lessonOut(); } if (e.target.closest('.cbub .b')) { play('tap', .7); end(); res(); } });
@@ -446,20 +447,20 @@ async function lesson(back = false) {
   await auction(A, T); if (dead()) return; // le troisième Thon : on mise
   await until(() => !g.hold && !$('#famx')); if (dead()) return;
   g.active = 0; draw(`<span class="stamp good">Bravo\u00a0!</span>${cardHTML(T, true)}`); await sleep(400); if (dead()) return;
-  await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Tu as les 3\u00a0Thons. <b>Tu sais jouer\u00a0!</b><small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
+  await spot(`#hand .hslot[data-f="${T}"]`, `${fmt(F[T].v)} points\u00a0!`, 'Tu as les 3\u00a0Thons\u00a0: bravo\u00a0!<br><b>L’argent ne compte pas à la fin</b>\u00a0: dépense-le.<small>Tes adversaires sont joués par le jeu.</small>', { btn: LBACK ? 'Terminer' : games() ? 'Jouer\u00a0!' : 'Ma première partie' });
   if (LBACK) ls('lc_acc', '');
   lessonOut();
 }
 // pauses pendant les deux ventes de la leçon : la bougie s'arrête tant qu'une bulle est affichée
 async function lessonSale(what) {
   const g = G; if (!g || !g.first) return;
-  if (what === 'mine') { await pop('bougie'); if (G !== g) return; await spot('#candle', 'La bougie', 'Les autres misent sur ta carte. À <b>3, 2, 1</b>, elle s’éteint\u00a0: le dernier à avoir misé gagne.'); }
+  if (what === 'mine') { await pop('bougie'); if (G !== g) return; await spot('#candle', 'La bougie', 'Les autres misent pour <b>acheter ta carte</b>.<br>À 3, 2, 1, la bougie s’éteint\u00a0: <b>le dernier à avoir misé gagne.</b>'); }
   else if (what === 'souffle') { if (!$('#panel .bblow')) return; await pop('souffle'); if (G === g && $('#panel .bblow')) await spot('#panel .bblow', 'Souffle\u00a0!', 'Éteins la bougie, tu gagnes tout de suite. <b>Une seule fois par partie\u00a0!</b>', { tap: 1 }); }
-  else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', 'Il te manque <b>1\u00a0Thon</b>. Monte le prix.', { tap: 1 });
-  else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Remise.</b>', { tap: 1 });
+  else if (what === 'bid') await spot('#panel .two2', 'À toi de miser', `${G.seller ? G.seller.name : 'Un joueur'} vend un Thon. <b>Il t’en manque 1\u00a0!</b> Monte le prix.`, { tap: 1 });
+  else if (what === 'out') await spot('#panel .two2', 'On t’a dépassé\u00a0!', '<b>Mise encore</b>, avant que la bougie s’éteigne.', { tap: 1 });
   else if (what === 'sell') {
     if (g.pas === 'sell') await spot('#panel .sell2 [data-k="sell"]', 'Vends-le\u00a0!', 'Le Bigorneau rapporte peu. <b>Prends l’argent.</b>', { tap: 1 });
-    else await spot('#panel .sell2 [data-k="keep"]', 'Celui-là, garde-le\u00a0!', 'Tu as déjà 1\u00a0Thon. <b>Paie, et tu le gardes.</b>', { tap: 1 });
+    else await spot('#panel .sell2 [data-k="keep"]', 'Celui-là, garde-le\u00a0!', 'Tu as déjà 1\u00a0Thon. <b>Paie le même prix</b> au gagnant, et la carte reste à toi.', { tap: 1 });
   }
 }
 function sousSheet(p) {
@@ -1202,7 +1203,7 @@ async function guide() {
   const fini = () => { g.gd = 9; g.guid = 0; me.harp = Math.max(me.harp, 2); me.gull = me.ink = 1; lecOff(); ls('lc_tip3_attaques', '1'); ls('lc_tip3_mouette', '1'); freshSteal(); }, O = { quit: fini }, tap = { tap: 1, quit: fini };
   const essai = async (k, title, text, sub) => { // on revient au bouton tant que l'attaque n'est pas partie
     for (let i = 0; me[k] && i < 4; i++) {
-      freshSteal(); await spot(`[data-k="att-${k}"]`, title, text, tap); if (out()) return; await until(() => $('.pickj .prs button') || libre()); if (out()) return; if (!$('.pickj .prs button')) continue;
+      freshSteal(); if (!$('.pickj .prs button')) { await until(() => $('.pickj .prs button') || libre()); if (out()) return; if (!me[k]) return; if (!$('.pickj .prs button')) await spot(`[data-k="att-${k}"]`, title, text, tap); } if (out()) return; await until(() => $('.pickj .prs button') || libre()); if (out()) return; if (!$('.pickj .prs button')) continue;
       await spot('.pickj .prs', 'À qui\u00a0?', sub, tap); if (out()) return; await until(libre); if (out()) return;
     } };
   if (g.gd === 0) { // le harpon, dès qu'un adversaire a une carte
@@ -1210,11 +1211,11 @@ async function guide() {
     await spot(`#seat-${t.to.id}`, 'Regarde', `<b>${t.to.name}</b> a ${F[t.k].n.replace(/^Le /, 'un\u00a0').replace(/^La /, 'une\u00a0').replace(/^L’/, 'l’')}. Et si on lui prenait\u00a0?`, { btn: 'Oh oui\u00a0!', quit: fini }); if (out()) return;
     await pop('vol'); if (out()) return; const n0 = N(); let vise = 0;
     for (let i = 0; i < 4 && N() === n0; i++) {
-      me.harp = 2; freshSteal(); await spot('#hnow', i ? 'Encore\u00a0!' : 'Vole-le\u00a0!', i ? 'Raté. <b>Réessaie.</b>' : 'Prends ton <b>harpon</b>.', tap); if (out()) return;
+      me.harp = 2; freshSteal(); if (!$('.pickh .prs button')) await spot('#hnow', i ? 'Encore\u00a0!' : 'Vole-le\u00a0!', i ? 'Raté. <b>Réessaie.</b>' : 'Prends ton <b>harpon</b>.', tap); if (out()) return;
       await until(() => $('.pickh .prs button') || libre()); if (out()) return; if (!$('.pickh .prs button')) continue;
       await spot('.pickh .prs', 'Quelle carte\u00a0?', '<b>Touche-la.</b>', tap); if (out()) return;
       await until(() => { const e = $('#sea'), q = e && e._o && e._o(); return libre() || (q && (vise || q.st !== 'vise' || (q.wait <= 0 && Math.abs(q.x - q.X0) < q.cw * 1.7))); }); if (out()) return;
-      { const e = $('#sea'), q = e && e._o && e._o(); if (q && !vise && q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Je tire\u00a0!', quit: fini }); vise = 1; } if (out()) return;
+      { const e = $('#sea'), q = e && e._o && e._o(); if (q && !vise && q.st === 'vise') await spot(null, 'Vise la cible', 'Touche l’écran <b>juste avant</b> que la carte arrive.', { rect: () => { const h = q.cw * 1.1; return { left: q.X0 - q.cw * 1.9, right: q.X0 + q.cw * 1.9, top: q.YC - h, bottom: q.YC + h }; }, btn: 'Prêt\u00a0!', quit: fini }); vise = 1; } if (out()) return;
       await until(libre); if (out()) return;
     }
     me.harp = 2; freshSteal(); g.guid = 0; g.gd = 1; return;
@@ -1866,7 +1867,7 @@ async function auction1(seller, k, n = 1) {
   const maxes = Object.fromEntries(G.players.map(p => [p.id, p.bot && p !== seller ? bmax(p) : 0]));
   maxes[opener.id] = Math.max(openA, Math.min(total(opener), maxes[opener.id])); // celui qui ouvre ne bluffe jamais : la vente aboutit toujours
   maxes[rival.id] = Math.max(maxes[rival.id], Math.min(total(rival), openA + 10 * (1 + Math.floor(Math.random() * 3))));
-  G.mx = maxes; if (G.first) { for (const x in maxes) maxes[x] = 0; maxes[opener.id] = iSell ? openA + 70 : openA; maxes[rival.id] = iSell ? openA + 80 : 0; }
+  G.mx = maxes; if (G.first) { for (const x in maxes) maxes[x] = 0; const u = G.pas === 'keep' ? 40 : 70; maxes[opener.id] = iSell ? openA + u : openA; maxes[rival.id] = iSell ? openA + u + 10 : 0; }
   let off = 0, last = Date.now(), held = false, pal = 3, cire = () => 1; const clk = () => Date.now() - off; // horloge de la vente, qui sait s'arrêter ; pal : couleur en cours, 3 blanc, 2 orange, 1 rouge
   const scene = (st, el) => `<!----><div class="cscene ${st}"><i class="etal"></i><i class="gav"></i>${fog && !iSell ? `<div class="cardbtn">${fogCard(104, 'pcard')}</div>` : withX2(cardHTML(k, true).replace('id="pcard"', `id="pcard" data-live="${k}"`), n)}${candleHTML(st, cire(el))}</div>`;
   let wideT = 0; const live = () => { const e = $('#pcard'); if (e && wideT > performance.now()) e.classList.add('wide'); }; // le prix monte : les yeux s'écarquillent

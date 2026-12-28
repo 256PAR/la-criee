@@ -1981,11 +1981,17 @@ async function chooseOffer(head, { allowZero }) {
 const fams = p => openFam().filter(f => cnt(p, f.k)).length; // familles encore jouables d'un joueur
 // accepter des billets n'a de sens que s'il reste des caisses et une autre famille à jouer
 const maySell = (p, k) => !G.duel && G.deck.length > 3 && fams(p) > 1 && cnt(p, k) < SET - 1;
+// en duel, un adversaire qui n'a plus qu'un gros billet le change : sinon il ne pourrait que faire tapis
+function duelBid(p, x) {
+  const t = total(p); let b = nearest(p.bills, x);
+  for (let i = 0; i < 3 && x < t * .97 && t >= 20 && sum(b) === t; i++) { const g = Math.max(...p.bills); if (g < 50) break; const l = [...p.bills]; l.splice(l.indexOf(g), 1, ...(g >= 200 ? [100, ...mkB(g - 100)] : g === 100 ? [50, 10, 10, 10, 10, 10] : [10, 10, 10, 10, 10])); p.bills = l; p.vis = l.length; setPurse(p, 0); b = nearest(l, x); }
+  return b;
+}
 function botOffer(p, k, n, attacking) {
   if (G.duel) {
     const mine = openFam().filter(f => cnt(p, f.k)), t = total(p), crit = G.players.some(q => cnt(q, k) === SET - 1), W = f => f.v * (f.k === k && crit ? 1.4 : 1);
-    if (mine.length <= 1 || (crit && F[k].v >= Math.max(...mine.map(f => f.v)))) return nearest(p.bills, Math.random() < (p.boss ? .4 : .3) ? t : t * (.45 + Math.random() * .45)); // tapis environ une fois sur trois, sinon une grosse mise
-    return nearest(p.bills, t * Math.min(1, .25 + .75 * W(F[k]) / sum(mine.map(W)) * (.85 + .3 * Math.random())));
+    if (mine.length <= 1 || (crit && F[k].v >= Math.max(...mine.map(f => f.v)))) return duelBid(p, Math.random() < (p.boss ? .4 : .3) ? t : t * (.4 + Math.random() * .45)); // tapis environ une fois sur trois, sinon une grosse mise
+    return duelBid(p, t * Math.min(.9, .25 + .75 * W(F[k]) / sum(mine.map(W)) * (.85 + .3 * Math.random())));
   }
   const b = nearest(p.bills, value(p, k) * n * (attacking ? 1 : .95) * (.75 + Math.random() * .5));
   return attacking && !b.length && p.bills.length ? [Math.min(...p.bills)] : b;
